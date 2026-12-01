@@ -35,6 +35,10 @@
   margin: 4px 0 16px;
   font-size: 2rem;
 }
+/* Zonder titel: wat ruimte tussen de datum en de inhoud */
+.door-date + .door-body {
+  margin-top: 16px;
+}
 
 .door-card--photo {
   width: min(100%, 520px);
@@ -82,7 +86,7 @@
   font-style: italic;
 }
 .door-photo figcaption {
-  margin-top: 14px;
+  margin-top: 20px;
 }
 
 /* Quiz */

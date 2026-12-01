@@ -8,7 +8,7 @@ import * as music from './audio/music.js'
 import * as ambience from './audio/ambience.js'
 import { playFootsteps, preloadFootsteps } from './audio/footsteps.js'
 import { reducedMotion } from './utils/framing.js'
-import { daysUntilDecember, getToday, getUnlockedUntil, isDoorUnlocked, isInside } from './utils/calendar.js'
+import { getToday, getUnlockedUntil, isDoorUnlocked, isInside } from './utils/calendar.js'
 import './App.css'
 
 function App() {
@@ -20,7 +20,6 @@ function App() {
 
   const [inside, setInside] = useState(() => isInside())
   const [walking, setWalking] = useState(false)
-  const daysLeft = useMemo(() => daysUntilDecember(), [])
   const unlockedUntil = useMemo(() => getUnlockedUntil(), [])
   const today = useMemo(() => getToday(unlockedUntil), [unlockedUntil])
   const [muted, setMuted] = useState(() => localStorage.getItem('advent-muted') === '1')
@@ -111,7 +110,6 @@ function App() {
     return (
       <>
         <OutsideScene
-          daysLeft={daysLeft}
           walking={walking}
           onWalkEnd={() => setInside(true)}
           onDoorClick={() => {

@@ -10,6 +10,7 @@
 // Dagen die hier nog niet staan, tonen "Wat hier in zit, volgt binnenkort…".
 
 import clownie from '../images/clownie.jpg'
+import eerste from '../images/eerste.jpg'
 
 export const DAYS = {
   1: {
@@ -21,10 +22,9 @@ export const DAYS = {
   },
   2: {
     type: 'photo',
-    title: 'Een mooie herinnering',
-    image: null,
-    alt: '',
-    caption: 'Placeholder: hier komt een foto met een korte tekst erbij.',
+    image: eerste,
+    alt: 'Een meisje in een roze T-shirt ligt te slapen op bed met een knuffel in haar armen',
+    caption: 'Dit is mijn eerste foto van jou haha, Twix was er toen nog niet :)',
   },
   3: {
     type: 'quiz',

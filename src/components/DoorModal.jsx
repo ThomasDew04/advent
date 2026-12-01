@@ -11,17 +11,21 @@ function DoorModal({ day, onClose }) {
     closeRef.current?.focus()
   }, [])
 
+  // Luikje met inhoud maar zonder titel: geen titel tonen. Luikje zonder inhoud: "Luikje N".
+  const title = content ? content.title : `Luikje ${day}`
+
   return (
     <div className="door-backdrop" onClick={onClose}>
       <div
         className={`door-card door-card--${content?.type ?? 'empty'}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="door-title"
+        aria-labelledby={title ? 'door-title' : undefined}
+        aria-label={title ? undefined : `${day} december`}
         onClick={(e) => e.stopPropagation()}
       >
         <p className="door-date">{day} december</p>
-        <h2 id="door-title">{content?.title ?? `Luikje ${day}`}</h2>
+        {title && <h2 id="door-title">{title}</h2>}
         <div className="door-body">
           <DoorContent content={content} />
         </div>

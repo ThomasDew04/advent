@@ -1,26 +1,18 @@
 const params = () => new URLSearchParams(window.location.search)
 
-// Staan we binnen (december) of buiten voor het huis te wachten?
-// Om te testen: ?december (of ?dag=N) gaat naar binnen, ?buiten blijft buiten.
-export function isInside(now = new Date()) {
+// Starten we binnen of buiten? Je begint altijd buiten voor het huis;
+// in december loop je zelf naar binnen via de voordeur.
+// Om te testen: ?december (of ?dag=N) start meteen binnen.
+export function isInside() {
   const p = params()
   if (p.has('buiten')) return false
-  if (p.has('december') || p.has('dag')) return true
-  return now.getMonth() === 11
+  return p.has('december') || p.has('dag')
 }
 
 // Gaat de voordeur open? Pas vanaf december (dan kun je ook terug naar buiten en weer binnen).
 // Om binnen te testen voor december: ?december aan de URL toevoegen.
 export function isDoorUnlocked(now = new Date()) {
   return now.getMonth() === 11
-}
-
-// Aantal dagen tot de eerstvolgende 1 december
-export function daysUntilDecember(now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()
-  const firstDecember = new Date(year, 11, 1)
-  return Math.round((firstDecember - today) / 86400000)
 }
 
 // Tot welke dag mogen de luikjes open?

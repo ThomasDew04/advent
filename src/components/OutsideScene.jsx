@@ -4,8 +4,8 @@ import { frame, isPortrait, reducedMotion, setViewBox, useAspect, useViewBox } f
 
 // Wat er zeker in beeld moet staan
 const FULL = { x: 0, y: 0, w: 1600, h: 900 }
-const MUST_LANDSCAPE = { x: 270, y: 230, w: 1140, h: 600 } // sneeuwpop, huis en bordje
-const MUST_PORTRAIT = { x: 500, y: 230, w: 600, h: 800 } // huis met het bordje eronder
+const MUST_LANDSCAPE = { x: 270, y: 230, w: 1140, h: 600 } // sneeuwpop en huis
+const MUST_PORTRAIT = { x: 500, y: 230, w: 600, h: 800 } // huis met de sneeuw ervoor
 const DOOR = { x: 800, y: 590 }
 
 // POV-wandeling naar de deur: per moment hoeveel we ingezoomd zijn (s) en hoe het beeld wiegt (dx, dy)
@@ -222,7 +222,7 @@ function ChaletWindow({ x, y, w, h, shutter = 20, box = true, children }) {
   )
 }
 
-function OutsideScene({ daysLeft, onDoorClick, walking = false, onWalkEnd }) {
+function OutsideScene({ onDoorClick, walking = false, onWalkEnd }) {
   const svgRef = useRef(null)
   const aspect = useAspect()
   const portrait = isPortrait(aspect)
@@ -263,7 +263,7 @@ function OutsideScene({ daysLeft, onDoorClick, walking = false, onWalkEnd }) {
       ref={svgRef}
       className={`outside${walking ? ' outside--walking' : ''}`}
       preserveAspectRatio="xMidYMid slice"
-      aria-label={`Een besneeuwd huis in de nacht. Nog ${daysLeft} ${daysLeft === 1 ? 'dag' : 'dagen'} tot december.`}
+      aria-label="Een besneeuwd huis in de nacht."
     >
       <defs>
         <linearGradient id="outSky" x1="0" y1="0" x2="0" y2="1">
@@ -585,21 +585,6 @@ function OutsideScene({ daysLeft, onDoorClick, walking = false, onWalkEnd }) {
         <path d="M150 804 H 266" stroke="#7a4a28" strokeWidth="1.5" />
         <path d="M142 832 H 262 Q 288 832 284 810" fill="none" stroke="#c0392b" strokeWidth="5" strokeLinecap="round" />
         <path d="M152 799 Q 175 788 200 796 Q 225 786 262 798 Z" fill="#f4f8ff" />
-      </g>
-
-      {/* Aftelbordje */}
-      <g transform={portrait ? 'translate(800 880) rotate(-3) scale(1.25) translate(-1450 -688)' : 'translate(1250 700) rotate(-4) scale(1.25) translate(-1450 -688)'} style={{ filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.4))' }}>
-        <rect x="1442" y="770" width="16" height="200" fill="#5b3a24" />
-        <rect x="1335" y="688" width="230" height="92" rx="10" fill="#5b3a24" />
-        <rect x="1343" y="696" width="214" height="76" rx="6" fill="#8b5a2b" />
-        <path d="M1343 720 H 1557 M1343 746 H 1557" stroke="#7a4e25" strokeWidth="2" />
-        <path d="M1333 694 Q 1340 678 1370 684 Q 1410 674 1450 682 Q 1500 672 1540 682 Q 1562 680 1567 694 Z" fill="#f4f8ff" />
-        <text className="out-sign-text" x="1450" textAnchor="middle">
-          <tspan x="1450" y="729">
-            Nog {daysLeft} {daysLeft === 1 ? 'dag' : 'dagen'}
-          </tspan>
-          <tspan x="1450" y="759">tot december!</tspan>
-        </text>
       </g>
 
       </g>
