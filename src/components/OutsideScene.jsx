@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import './OutsideScene.css'
-import { frame, isPortrait, reducedMotion, setViewBox, useAspect, useViewBox } from '../utils/framing.js'
+import { frame, isPortrait, reducedMotion, useAspect, useViewBox } from '../utils/framing.js'
 
 // Wat er zeker in beeld moet staan
 const FULL = { x: 0, y: 0, w: 1600, h: 900 }
@@ -20,16 +20,9 @@ const WALK = [
 ]
 const WALK_MS = 2700
 
-function walkAt(p) {
-  const i = Math.min(WALK.length - 2, WALK.findIndex((k) => k.t > p) - 1)
-  const a = WALK[Math.max(0, i)]
-  const b = WALK[Math.max(0, i) + 1]
-  const t = Math.min(1, Math.max(0, (p - a.t) / (b.t - a.t)))
-  // afwisselend versnellen (voet omhoog) en vertragen (voet neer)
-  const e = i % 2 === 0 ? t * t : 1 - (1 - t) * (1 - t)
-  const mix = (k) => a[k] + (b[k] - a[k]) * e
-  return { s: mix('s'), dx: mix('dx'), dy: mix('dy') }
-}
+// Afwisselend versnellen (voet omhoog) en vertragen (voet neer)
+const EASE_IN = 'cubic-bezier(0.11, 0, 0.5, 0)'
+const EASE_OUT = 'cubic-bezier(0.5, 1, 0.89, 1)'
 
 // Deterministische pseudo-random zodat de scène bij elke render gelijk blijft
 const rand = (i) => {
@@ -229,28 +222,28 @@ function OutsideScene({ onDoorClick, walking = false, onWalkEnd }) {
   const target = frame(aspect, portrait ? MUST_PORTRAIT : MUST_LANDSCAPE, FULL)
   useViewBox(svgRef, target, 'outside')
 
-  // Drie stappen richting de deur: de viewBox zoomt in rond de deur en wiegt mee
-  const { x, y, w, h } = target
+  // Drie stappen richting de deur: het hele beeld zoomt in rond de deur en wiegt mee.
+  // Dat gebeurt met een CSS-transform op de svg, zodat de grafische kaart het doet en het vloeiend blijft
+  // (de viewBox elk beeldje aanpassen liet de browser telkens de hele scène opnieuw tekenen).
   useEffect(() => {
     const svg = svgRef.current
     if (!walking || !svg || reducedMotion()) return
-    let raf
-    const start = performance.now()
-    const bob = h / 900
-    const step = (now) => {
-      const p = Math.min(1, (now - start) / WALK_MS)
-      const { s, dx, dy } = walkAt(p)
-      setViewBox(svg, {
-        x: DOOR.x + (x - DOOR.x - dx * bob) / s,
-        y: DOOR.y + (y - DOOR.y - dy * bob) / s,
-        w: w / s,
-        h: h / s,
-      })
-      if (p < 1) raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [walking, x, y, w, h])
+    const box = svg.getBoundingClientRect()
+    const door = new DOMPoint(DOOR.x, DOOR.y).matrixTransform(svg.getScreenCTM())
+    const bob = box.height / 900
+    svg.style.transformOrigin = `${door.x - box.left}px ${door.y - box.top}px`
+    const anim = svg.animate(
+      WALK.map(({ t, s, dx, dy }, i) => ({
+        offset: t,
+        transform: `translate(${dx * bob}px, ${dy * bob}px) scale(${s})`,
+        easing: i % 2 === 0 ? EASE_IN : EASE_OUT,
+      })),
+      { duration: WALK_MS, fill: 'forwards' },
+    )
+    return () => anim.cancel()
+  }, [walking])
+
+  const { y } = target
 
   // Rechtop: maan en vallende ster schuiven mee met de bovenrand van het beeld
   const moon = portrait ? { x: 1010, y: Math.min(150, y + 95) } : { x: 1290, y: 150 }

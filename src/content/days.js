@@ -6,11 +6,13 @@
 //            zonder image wordt een placeholder getoond)
 //   quiz  – mini-spelletje:     { type: 'quiz', title, question, options: [...], answer, explanation }
 //           (answer = index van het juiste antwoord, beginnend bij 0)
+//           optioneel wrong: { image, alt, caption } – foto die even verschijnt bij een fout antwoord
 //
 // Dagen die hier nog niet staan, tonen "Wat hier in zit, volgt binnenkort…".
 
 import clownie from '../images/clownie.jpg'
 import eerste from '../images/eerste.jpg'
+import auwch from '../images/auwch.jpg'
 
 export const DAYS = {
   1: {
@@ -29,9 +31,14 @@ export const DAYS = {
   3: {
     type: 'quiz',
     title: 'Raad eens!',
-    question: 'Placeholdervraag: hoeveel luikjes heeft deze adventskalender?',
-    options: ['12', '24', '25', '31'],
-    answer: 2,
-    explanation: 'Juist! Van 1 tot en met 25 december.',
+    question: 'Op welke dag zagen we elkaar voor de allereerste keer?',
+    options: ['30 september 2023', '7 oktober 2023', '14 oktober 2023', '4 november 2023'],
+    answer: 1,
+    explanation: 'Juist! Op 7 oktober 2023 zagen we elkaar voor de allereerste keer.',
+    wrong: {
+      image: auwch,
+      alt: 'Een meisje met een bril kijkt slaperig naar een croissant aan de ontbijttafel',
+      caption: 'Nog niet goed wakker zeker?',
+    },
   },
 }
