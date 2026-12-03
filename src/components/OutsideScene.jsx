@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './OutsideScene.css'
 import { frame, isPortrait, reducedMotion, useAspect, useViewBox } from '../utils/framing.js'
 
@@ -215,8 +215,91 @@ function ChaletWindow({ x, y, w, h, shutter = 20, box = true, children }) {
   )
 }
 
+// Klein rendier met grote ogen, rood neusje en een sjaaltje. Knikt af en toe, knippert met de ogen
+// en maakt een sprongetje als je erop klikt.
+function Reindeer({ hopping, onHop, onHopEnd }) {
+  const fur = '#a8764b'
+  const furDark = '#8a5c36'
+  const cream = '#e8cba2'
+  const antler = '#6b4429'
+  return (
+    <g>
+      <ellipse cx="1278" cy="793" rx="72" ry="9" fill="#a9bbd6" opacity="0.7" />
+      <g className={`out-reindeer${hopping ? ' out-reindeer--hop' : ''}`} onAnimationEnd={(e) => e.animationName === 'out-reindeer-hop' && onHopEnd()}>
+        {/* Achterste pootjes (iets donkerder, staan verder weg) */}
+        {[1250, 1316].map((x) => (
+          <g key={x}>
+            <rect x={x - 6} y="738" width="12" height="50" rx="6" fill={furDark} />
+            <rect x={x - 7} y="780" width="14" height="10" rx="4" fill="#3a2418" />
+          </g>
+        ))}
+        {/* Staartje */}
+        <ellipse cx="1338" cy="712" rx="10" ry="7" fill={cream} transform="rotate(-30 1338 712)" />
+        {/* Lijf met lichte buik en een laagje sneeuw op de rug */}
+        <ellipse cx="1284" cy="728" rx="58" ry="33" fill={fur} />
+        <ellipse cx="1278" cy="744" rx="38" ry="14" fill={cream} />
+        <path d="M1262 698 Q 1290 688 1318 700 Q 1300 704 1290 701 Q 1276 706 1262 698 Z" fill="#f4f8ff" />
+        {/* Voorste pootjes */}
+        {[1236, 1300].map((x) => (
+          <g key={x}>
+            <rect x={x - 6.5} y="742" width="13" height="48" rx="6.5" fill={fur} />
+            <rect x={x - 7.5} y="783" width="15" height="10" rx="4" fill="#3a2418" />
+          </g>
+        ))}
+        {/* Nek */}
+        <path d="M1230 716 Q 1226 690 1234 676 L 1258 682 Q 1260 700 1262 720 Z" fill={fur} />
+
+        {/* Kop: knikt zachtjes */}
+        <g className="out-reindeer-head">
+          {/* Gewei */}
+          <path
+            d="M1216 650 Q 1208 630 1196 614 M1204 628 Q 1192 626 1184 616 M1199 618 Q 1196 604 1202 594
+               M1242 648 Q 1252 628 1266 614 M1256 628 Q 1268 628 1276 618 M1262 618 Q 1266 604 1260 594"
+            fill="none" stroke={antler} strokeWidth="5.5" strokeLinecap="round" />
+          {/* Oortjes */}
+          <ellipse cx="1196" cy="656" rx="14" ry="6.5" fill={furDark} transform="rotate(25 1196 656)" />
+          <ellipse cx="1196" cy="656" rx="8" ry="3.5" fill="#e8a7a0" transform="rotate(25 1196 656)" />
+          <ellipse cx="1262" cy="654" rx="14" ry="6.5" fill={furDark} transform="rotate(-25 1262 654)" />
+          <ellipse cx="1262" cy="654" rx="8" ry="3.5" fill="#e8a7a0" transform="rotate(-25 1262 654)" />
+          {/* Hoofd en snuit */}
+          <circle cx="1228" cy="670" r="30" fill={fur} />
+          <ellipse cx="1218" cy="688" rx="22" ry="15" fill={cream} />
+          {/* Grote glanzende oogjes */}
+          <g className="out-reindeer-eyes">
+            {[1214, 1240].map((x) => (
+              <g key={x}>
+                <circle cx={x} cy="666" r="6.5" fill="#1f1410" />
+                <circle cx={x + 2} cy="663.5" r="2.4" fill="#fff" />
+              </g>
+            ))}
+          </g>
+          {/* Blosjes */}
+          <ellipse cx="1201" cy="678" rx="6" ry="3.5" fill="#f08a8a" opacity="0.55" />
+          <ellipse cx="1252" cy="677" rx="6" ry="3.5" fill="#f08a8a" opacity="0.55" />
+          {/* Rood neusje dat zachtjes gloeit */}
+          <circle className="out-reindeer-glow" cx="1212" cy="684" r="16" fill="url(#outNoseGlow)" />
+          <circle cx="1212" cy="684" r="7.5" fill="#e53935" />
+          <circle cx="1209.5" cy="681.5" r="2.2" fill="#ffb3b0" />
+          {/* Glimlachje */}
+          <path d="M1210 695 Q 1218 701 1226 695" fill="none" stroke="#5a361d" strokeWidth="2" strokeLinecap="round" />
+        </g>
+
+        {/* Sjaaltje */}
+        <path d="M1228 698 Q 1246 708 1264 700 L 1266 711 Q 1246 720 1227 709 Z" fill="#2e7d4f" />
+        <path d="M1240 703 V 714 M1252 704 V 715" stroke="#f4f8ff" strokeWidth="3" />
+        <path d="M1256 708 L 1266 734 L 1256 736 L 1249 711 Z" fill="#256b43" />
+        <path d="M1258 728 L 1266 734 L 1256 736 Z" fill="#f4f8ff" opacity="0.8" />
+
+        {/* Onzichtbaar klikvlak voor een sprongetje */}
+        <rect className="out-reindeer-hit" x="1176" y="590" width="172" height="204" fill="transparent" onClick={onHop} />
+      </g>
+    </g>
+  )
+}
+
 function OutsideScene({ onDoorClick, walking = false, onWalkEnd }) {
   const svgRef = useRef(null)
+  const [hopping, setHopping] = useState(false)
   const aspect = useAspect()
   const portrait = isPortrait(aspect)
   const target = frame(aspect, portrait ? MUST_PORTRAIT : MUST_LANDSCAPE, FULL)
@@ -287,6 +370,10 @@ function OutsideScene({ onDoorClick, walking = false, onWalkEnd }) {
         <clipPath id="outHouseClip">
           <path d="M592 452 V 441 L 800 288 L 1008 441 V 452 Z" />
         </clipPath>
+        <radialGradient id="outNoseGlow">
+          <stop offset="0" stopColor="#ff6b6b" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#ff6b6b" stopOpacity="0" />
+        </radialGradient>
         <linearGradient id="outShoot" gradientUnits="userSpaceOnUse" x1="-90" y1="0" x2="0" y2="0">
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#fff" stopOpacity="1" />
@@ -579,6 +666,9 @@ function OutsideScene({ onDoorClick, walking = false, onWalkEnd }) {
         <path d="M142 832 H 262 Q 288 832 284 810" fill="none" stroke="#c0392b" strokeWidth="5" strokeLinecap="round" />
         <path d="M152 799 Q 175 788 200 796 Q 225 786 262 798 Z" fill="#f4f8ff" />
       </g>
+
+      {/* Schattig rendier rechts in de sneeuw, kijkt naar het huis */}
+      <Reindeer hopping={hopping} onHop={() => setHopping(true)} onHopEnd={() => setHopping(false)} />
 
       </g>
 

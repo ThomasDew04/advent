@@ -15,6 +15,14 @@
 .living-room.is-zoomed {
   cursor: default;
 }
+/* Tijdens het in- en uitzoomen (zie useViewBox) staat alles in de kamer even stil,
+   zodat de browser het beeld niet steeds opnieuw moet tekenen en het zoomen vloeiend blijft. */
+.living-room.is-zooming {
+  pointer-events: none;
+}
+.living-room.is-zooming * {
+  animation-play-state: paused !important;
+}
 
 /* Donkere randjes rond het beeld */
 .room-vignette {

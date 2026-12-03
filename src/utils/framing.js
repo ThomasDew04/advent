@@ -54,12 +54,17 @@ export function frame(aspect, must, cover = must) {
 
 export const setViewBox = (svg, v) => svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`)
 
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const lerp = (a, b, t) => a + (b - a) * t
+// Zelfde curve als easeInOutCubic, maar dan als CSS-easing
+const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
 // Houdt de viewBox van een svg gelijk aan `target`.
-// Verandert `mode` (bv. in- of uitzoomen), dan glijdt de viewBox er vloeiend naartoe;
+// Verandert `mode` (bv. in- of uitzoomen), dan zoomt het beeld vloeiend naar het nieuwe kader;
 // bij een andere schermgrootte springt hij meteen.
+//
+// Het zoomen gebeurt met een CSS-transform op de svg in plaats van elk beeldje de viewBox aan te passen:
+// zo schuift de grafische kaart een kant-en-klaar beeld en moet de browser de scène niet telkens
+// opnieuw tekenen. Tijdens de animatie staat de viewBox op het grootste (uitgezoomde) kader,
+// zodat er nooit lege randen in beeld komen; pas op het einde wordt de echte viewBox gezet.
 export function useViewBox(ref, target, mode, duration = 1600) {
   const current = useRef(null)
   const lastMode = useRef(mode)
@@ -70,24 +75,48 @@ export function useViewBox(ref, target, mode, duration = 1600) {
     if (!svg) return
     const to = { x, y, w, h }
     const from = current.current
-    const animate = from && mode !== lastMode.current && !reducedMotion()
+    const animate = from && mode !== lastMode.current && !reducedMotion() && Math.abs(from.w / to.w - 1) > 0.01
     lastMode.current = mode
+    current.current = to
     if (!animate) {
-      current.current = to
       setViewBox(svg, to)
       return
     }
-    let raf
-    const start = performance.now()
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration)
-      const e = easeInOut(t)
-      const v = { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e), w: lerp(from.w, to.w, e), h: lerp(from.h, to.h, e) }
+
+    // Het punt dat in beide kaders op dezelfde plek van het scherm staat: daarrond zoomen we
+    const zoomIn = to.w < from.w
+    const big = zoomIn ? from : to
+    const small = zoomIn ? to : from
+    const k = big.w / small.w
+    const fx = (small.x * big.w - big.x * small.w) / (big.w - small.w)
+    const fy = (small.y * big.h - big.y * small.h) / (big.h - small.h)
+
+    setViewBox(svg, big)
+    const box = svg.getBoundingClientRect()
+    const f = new DOMPoint(fx, fy).matrixTransform(svg.getScreenCTM())
+    svg.style.transformOrigin = `${f.x - box.left}px ${f.y - box.top}px`
+    svg.classList.add('is-zooming')
+    const anim = svg.animate(
+      [{ transform: `scale(${zoomIn ? 1 : k})` }, { transform: `scale(${zoomIn ? k : 1})` }],
+      { duration, easing: EASE_IN_OUT, fill: 'forwards' },
+    )
+    const done = () => {
+      svg.classList.remove('is-zooming')
+      svg.style.transformOrigin = ''
+      anim.cancel()
+    }
+    anim.onfinish = () => {
+      setViewBox(svg, to)
+      done()
+    }
+    return () => {
+      if (anim.playState === 'finished') return
+      // Onderbroken (bv. meteen terug uitzoomen): onthoud wat er nu in beeld is en ga van daar verder
+      const s = new DOMMatrix(getComputedStyle(svg).transform).a || 1
+      const v = { x: fx - (fx - big.x) / s, y: fy - (fy - big.y) / s, w: big.w / s, h: big.h / s }
       current.current = v
       setViewBox(svg, v)
-      if (t < 1) raf = requestAnimationFrame(step)
+      done()
     }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
   }, [ref, x, y, w, h, mode, duration])
 }

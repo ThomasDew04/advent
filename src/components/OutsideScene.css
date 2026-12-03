@@ -124,6 +124,86 @@
   animation-play-state: paused;
 }
 
+/* Rendier: knikt, knippert, neusje gloeit en springt bij een klik */
+.out-reindeer-head {
+  transform-box: view-box;
+  transform-origin: 1246px 700px;
+  animation: out-reindeer-nod 6s ease-in-out infinite;
+}
+@keyframes out-reindeer-nod {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(-7deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+}
+.out-reindeer-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: out-reindeer-blink 4.5s infinite;
+}
+@keyframes out-reindeer-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.out-reindeer-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: out-reindeer-glow 2.2s ease-in-out infinite;
+}
+@keyframes out-reindeer-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+.out-reindeer-hit {
+  cursor: pointer;
+}
+.out-reindeer--hop {
+  animation: out-reindeer-hop 0.7s ease-out;
+}
+@keyframes out-reindeer-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  15% {
+    transform: translateY(4px);
+  }
+  45% {
+    transform: translateY(-38px);
+  }
+  80% {
+    transform: translateY(2px);
+  }
+}
+.outside--walking .out-reindeer-head,
+.outside--walking .out-reindeer-eyes,
+.outside--walking .out-reindeer-glow {
+  animation-play-state: paused;
+}
+
 .out-fade {
   background: #1a0f0a;
   opacity: 0;
@@ -146,7 +226,11 @@
   .out-star,
   .out-flake,
   .out-smoke,
-  .out-light {
+  .out-light,
+  .out-reindeer-head,
+  .out-reindeer-eyes,
+  .out-reindeer-glow,
+  .out-reindeer--hop {
     animation: none;
   }
   .out-flake,
