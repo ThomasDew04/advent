@@ -40,7 +40,8 @@
   margin-top: 16px;
 }
 
-.door-card--photo {
+.door-card--photo,
+.door-card--puzzle {
   width: min(100%, 520px);
 }
 
@@ -295,5 +296,192 @@
 @media (prefers-reduced-motion: reduce) {
   .confetti {
     display: none;
+  }
+}
+
+/* Schuifpuzzel */
+.puzzle-hint {
+  min-height: 1.5em;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-style: italic;
+}
+.puzzle-board {
+  position: relative;
+  width: 100%;
+  max-width: min(100%, 60dvh * 4 / 3);
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  border: 6px solid #fff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  background: #4a2c1c;
+  overflow: hidden;
+  box-sizing: content-box;
+  touch-action: manipulation;
+}
+.puzzle-tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 2px; /* naadje tussen de stukjes; de foto loopt over alle stukjes door */
+  border: 0;
+  border-radius: 4px;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-clip: content-box;
+  background-origin: border-box;
+  cursor: pointer;
+  transition: transform 0.18s ease-out, padding 0.5s ease, border-radius 0.5s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.puzzle-tile:disabled {
+  cursor: default;
+}
+.puzzle-tile:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: -3px;
+}
+.puzzle-tile.is-empty {
+  opacity: 0;
+  transition: opacity 0.6s ease 0.2s;
+}
+/* Af: naadjes dicht en het laatste stukje verschijnt */
+.puzzle-board.is-solved .puzzle-tile {
+  padding: 0;
+  border-radius: 0;
+}
+.puzzle-board.is-solved .puzzle-tile.is-empty {
+  opacity: 1;
+}
+.puzzle-full {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: fade-in 0.4s ease 0.5s both;
+}
+.puzzle-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 2.4em;
+  margin-top: 12px;
+}
+.puzzle-status {
+  margin: 0;
+}
+.puzzle-board.is-solved + .puzzle-footer .puzzle-status {
+  font-weight: bold;
+  color: #1e8449;
+}
+.puzzle-hint-button {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 6px 14px;
+  border: 2px solid #d4af37;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #4a2c1c;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.puzzle-hint-button:hover:not(:disabled) {
+  background: #fff1c9;
+}
+.puzzle-hint-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.puzzle-hint-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-tile {
+    transition: none;
+  }
+  .puzzle-full {
+    animation: none;
+  }
+}
+
+/* Hint-vraag: eerst toegeven, de nee-knop springt weg */
+.hint-confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 10, 5, 0.55);
+  animation: fade-in 0.2s ease-out;
+}
+.hint-confirm-card {
+  width: min(100%, 380px);
+  padding: 24px 22px 22px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 4px solid #d4af37;
+  background: #fdf3dc;
+  color: #4a2c1c;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: oops-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: rotate(-1deg);
+}
+.hint-confirm-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.hint-confirm-text {
+  margin: 6px 0 18px;
+  font-style: italic;
+}
+.hint-confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.hint-yes,
+.hint-no {
+  font: inherit;
+  padding: 10px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+.hint-yes {
+  border: 2px solid #1e8449;
+  background: #1e8449;
+  color: #fff;
+  font-weight: bold;
+}
+.hint-yes:hover {
+  background: #239b55;
+}
+.hint-no {
+  border: 2px solid #c0392b;
+  background: #fffaf0;
+  color: #922b21;
+  white-space: nowrap;
+}
+.hint-no.is-dodging {
+  position: fixed;
+  z-index: 101;
+  transition: left 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint-confirm,
+  .hint-confirm-card {
+    animation: none;
+  }
+  .hint-no.is-dodging {
+    transition: none;
   }
 }

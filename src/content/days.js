@@ -7,12 +7,16 @@
 //   quiz  – mini-spelletje:     { type: 'quiz', title, question, options: [...], answer, explanation }
 //           (answer = index van het juiste antwoord, beginnend bij 0)
 //           optioneel wrong: { image, alt, caption } – foto die even verschijnt bij een fout antwoord
+//   puzzle – schuifpuzzel:      { type: 'puzzle', title, image, alt, caption }
+//           (caption verschijnt als de puzzel af is; optioneel size: 4 voor 4×4 i.p.v. 3×3;
+//            gebruik een liggende foto, best verkleind tot ±1500 px breed)
 //
 // Dagen die hier nog niet staan, tonen "Wat hier in zit, volgt binnenkort…".
 
 import clownie from '../images/clownie.jpg'
 import eerste from '../images/eerste.jpg'
 import auwch from '../images/auwch.jpg'
+import schuif from '../images/schuif-web.jpg'
 
 export const DAYS = {
   1: {
@@ -40,5 +44,12 @@ export const DAYS = {
       alt: 'Een meisje met een bril kijkt slaperig naar een croissant aan de ontbijttafel',
       caption: 'Nog niet goed wakker zeker?',
     },
+  },
+  4: {
+    type: 'puzzle',
+    title: 'Schuifpuzzel!',
+    image: schuif,
+    alt: 'Selfie van ons twee aan het water bij zonsondergang',
+    caption: 'Gelukt! 🧩',
   },
 }

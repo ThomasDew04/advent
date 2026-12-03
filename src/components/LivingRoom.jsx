@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import './LivingRoom.css'
 import Baubles from './Baubles.jsx'
 import { TREE_X, TIERS } from './tree.js'
-import { frame, isPortrait, isTouch, useAspect, useViewBox } from '../utils/framing.js'
+import { frame, isPortrait, useAspect, useViewBox } from '../utils/framing.js'
 
 // Wat er zeker in beeld moet staan
 const FULL = { x: 0, y: 0, w: 1600, h: 900 }
-const MUST_LANDSCAPE = { x: 640, y: 90, w: 940, h: 800 } // haard, boom en bordje
-const MUST_PORTRAIT = { x: 1040, y: 80, w: 540, h: 820 } // boom en bordje
+const MUST_LANDSCAPE = { x: 640, y: 90, w: 940, h: 800 } // haard, boom en de mand
+const MUST_PORTRAIT = { x: 1040, y: 80, w: 540, h: 820 } // boom en de mand
 const TREE_ZOOM = { x: 1080, y: 64, w: 440, h: 642 } // ingezoomd: de hele boom met alle ballen
 
 // Deterministische pseudo-random zodat de scène bij elke render gelijk blijft
@@ -68,7 +68,7 @@ const WALL_LIGHTS = WALL_GARLAND.flatMap((seg, s) =>
   }),
 )
 
-// Cadeautjes: eerst de achterste rij, dan de voorste. tilt = graden scheef.
+// Cadeautjes: eerst de achterste rij, dan de voorste. tilt = graden scheef, open = al uitgepakt.
 // De strikken blijven onder de onderste rij kerstballen (onderkant y ≈ 575).
 const PRESENTS = [
   // achteraan
@@ -76,7 +76,7 @@ const PRESENTS = [
   { x: 1262, y: 597, w: 72, h: 66, box: '#8e44ad', ribbon: '#f4d03f', tilt: 0 },
   { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4 },
   // vooraan
-  { x: 1196, y: 636, w: 56, h: 40, box: '#1e8449', ribbon: '#fdfefe', tilt: 3 },
+  { x: 1196, y: 636, w: 56, h: 40, box: '#1e8449', ribbon: '#fdfefe', tilt: 3, open: true },
   { x: 1338, y: 640, w: 62, h: 42, box: '#d4ac0d', ribbon: '#922b21', tilt: -7 },
 ]
 
@@ -90,12 +90,54 @@ const shade = (hex, amount) => {
   return `rgb(${r} ${g} ${b})`
 }
 
-function Present({ x, y, w, h, box, ribbon, tilt }) {
+// Een uitgepakt cadeautje: deksel met strik ernaast op de grond, losgeknipt lint en zijdepapier uit de doos
+function OpenPresent({ x, y, w, h, box, ribbon, tilt, dx, dy, pts }) {
+  const L = w + 6 // deksel iets groter dan de doos
+  const rim = 9
+  const floor = y + h
+  return (
+    <g transform={`rotate(${tilt} ${x + w / 2} ${floor})`}>
+      {/* Doos: zijvlak, voorvlak en de open bovenkant met binnenkant */}
+      <polygon points={pts([x + w, y], [x + w + dx, y + dy], [x + w + dx, y + h + dy], [x + w, y + h])} fill={shade(box, -0.35)} />
+      <rect x={x} y={y} width={w} height={h} fill={box} />
+      <polygon points={pts([x, y], [x + dx, y + dy], [x + w + dx, y + dy], [x + w, y])} fill={shade(box, -0.65)} />
+      <polygon points={pts([x + dx, y + dy], [x + w + dx, y + dy], [x + w + dx - 3, y + dy + 5], [x + dx + 3, y + dy + 5])} fill={shade(box, -0.45)} />
+
+      {/* Zijdepapier dat uit de doos piept (zachte proppen) */}
+      <path d={`M${x + 5} ${y} Q ${x + 6} ${y - 14} ${x + 16} ${y - 11} Q ${x + 22} ${y - 19} ${x + 30} ${y - 9} L ${x + 30} ${y} Z`} fill="#fdebd0" />
+      <path d={`M${x + 26} ${y} Q ${x + 28} ${y - 13} ${x + 38} ${y - 12} Q ${x + 47} ${y - 17} ${x + 50} ${y - 6} Q ${x + w + 2} ${y - 4} ${x + w - 2} ${y} Z`} fill="#f7f9f9" />
+      <path d={`M${x + 16} ${y - 11} Q ${x + 18} ${y - 6} ${x + 15} ${y - 2} M${x + 38} ${y - 12} Q ${x + 40} ${y - 7} ${x + 37} ${y - 2}`} fill="none" stroke="#e0cdb0" strokeWidth="1.2" />
+      {/* Rand van de doos, vóór het papier */}
+      <path d={`M${x} ${y} L ${x + w} ${y}`} stroke={shade(box, 0.2)} strokeWidth="2" />
+
+      {/* Losgeknipte stukjes lint op de grond */}
+      <path d={`M${x + w + 4} ${floor + 2} q 10 -8 16 0 t 14 2`} fill="none" stroke={ribbon} strokeWidth="5" strokeLinecap="round" />
+      <path d={`M${x + w - 18} ${floor + 9} q 8 6 16 0 t 18 -1`} fill="none" stroke={shade(ribbon, -0.12)} strokeWidth="5" strokeLinecap="round" />
+
+      {/* Deksel met lint en strik, schuin op de grond links van de doos */}
+      <g transform={`translate(${x - L + 8} ${floor + 4}) rotate(-12)`}>
+        <polygon points={pts([L, -rim], [L + dx, -rim + dy], [L + dx, dy], [L, 0])} fill={shade(box, -0.35)} />
+        <polygon points={pts([0, -rim], [dx, -rim + dy], [L + dx, -rim + dy], [L, -rim])} fill={shade(box, 0.25)} />
+        <rect x="0" y={-rim} width={L} height={rim} fill={box} />
+        <rect x={L / 2 - 5} y={-rim} width="10" height={rim} fill={ribbon} />
+        <line x1={L / 2} y1={-rim} x2={L / 2 + dx} y2={-rim + dy} stroke={shade(ribbon, 0.15)} strokeWidth="9" />
+        <line x1={dx / 2} y1={-rim + dy / 2} x2={L + dx / 2} y2={-rim + dy / 2} stroke={shade(ribbon, 0.15)} strokeWidth="6" />
+        <ellipse cx={L / 2 + dx / 2 - 9} cy={-rim + dy / 2 - 5} rx="10" ry="6" fill={ribbon} transform={`rotate(-15 ${L / 2 + dx / 2 - 9} ${-rim + dy / 2 - 5})`} />
+        <ellipse cx={L / 2 + dx / 2 + 9} cy={-rim + dy / 2 - 5} rx="10" ry="6" fill={ribbon} transform={`rotate(15 ${L / 2 + dx / 2 + 9} ${-rim + dy / 2 - 5})`} />
+        <circle cx={L / 2 + dx / 2} cy={-rim + dy / 2 - 3} r="4.5" fill={shade(ribbon, -0.2)} />
+      </g>
+    </g>
+  )
+}
+
+function Present({ x, y, w, h, box, ribbon, tilt, open }) {
   const dx = Math.min(w * 0.28, 22)
   const dy = -dx * 0.65
   const midX = x + w / 2
   const midY = y + h / 2
   const pts = (...p) => p.map(([px, py]) => `${px},${py}`).join(' ')
+
+  if (open) return <OpenPresent {...{ x, y, w, h, box, ribbon, tilt, dx, dy, pts }} />
 
   return (
     <g transform={`rotate(${tilt} ${midX} ${y + h})`}>
@@ -510,24 +552,50 @@ function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay
         <Present key={i} {...p} />
       ))}
 
-      {/* Bordje op een paaltje */}
-      <g className="sign" transform="translate(1410 710) rotate(6) scale(1.25) translate(-1450 -688)" style={{ filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.45))' }}>
-        <rect x="1442" y="770" width="16" height="200" fill="#5b3a24" />
-        <rect x="1335" y="688" width="230" height="92" rx="10" fill="#5b3a24" />
-        <rect x="1343" y="696" width="214" height="76" rx="6" fill="#8b5a2b" />
-        <path d="M1343 720 H 1557 M1343 746 H 1557" stroke="#7a4e25" strokeWidth="2" />
-        {[[1352, 705], [1548, 705], [1352, 763], [1548, 763]].map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r="3" fill="#3e2416" />
+      {/* Rieten mand met een opgerolde plaid en dennenappels */}
+      <g transform="translate(1440 868) scale(1.2)" style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.4))' }}>
+        {/* Binnenkant van de mand */}
+        <ellipse cx="0" cy="-38" rx="55" ry="10" fill="#4a2f17" />
+        {/* Opgerolde geruite plaid, schuin in de mand */}
+        <g transform="translate(-14 -57) rotate(-22)">
+          <rect x="-32" y="-13" width="60" height="26" rx="3" fill="#a93226" />
+          {[-22, -8, 6, 20].map((lx) => (
+            <line key={lx} x1={lx} y1="-13" x2={lx} y2="13" stroke="#f0e0c0" strokeWidth="2.5" opacity="0.9" />
+          ))}
+          {[-15, -1, 13].map((lx) => (
+            <line key={lx} x1={lx} y1="-13" x2={lx} y2="13" stroke="#7b241c" strokeWidth="3" />
+          ))}
+          <line x1="-32" y1="-4" x2="28" y2="-4" stroke="#f0e0c0" strokeWidth="2" opacity="0.7" />
+          <line x1="-32" y1="5" x2="28" y2="5" stroke="#7b241c" strokeWidth="2.5" opacity="0.8" />
+          <ellipse cx="28" cy="0" rx="7" ry="13" fill="#c0392b" />
+          <path d="M28 -9 a 5 8 0 1 1 -1 17 a 3.5 6 0 1 1 1 -12 a 2 3.5 0 1 1 -1 6" fill="none" stroke="#f0e0c0" strokeWidth="1.6" />
+        </g>
+        {/* Dennenappels */}
+        {[[24, -56, 25], [40, -51, -18], [10, -49, 80]].map(([cx, cy, r], i) => (
+          <g key={i} transform={`translate(${cx} ${cy}) rotate(${r})`}>
+            <ellipse cx="0" cy="0" rx="9" ry="13" fill="#7a4a24" />
+            <path d="M-7 -7 q 3.5 3 7 0 q 3.5 3 7 0 M-8.5 -1 q 4.25 3 8.5 0 q 4.25 3 8.5 0 M-7 5 q 3.5 3 7 0 q 3.5 3 7 0" fill="none" stroke="#4e2c12" strokeWidth="1.5" />
+            <path d="M0 -13 v -3" stroke="#4e2c12" strokeWidth="2" strokeLinecap="round" />
+          </g>
         ))}
         {/* Hulsttakje */}
-        <ellipse cx="1350" cy="690" rx="14" ry="6" fill="#2e6b3f" transform="rotate(-30 1350 690)" />
-        <ellipse cx="1368" cy="686" rx="14" ry="6" fill="#2e6b3f" transform="rotate(25 1368 686)" />
-        <circle cx="1357" cy="684" r="4" fill="#c0392b" />
-        <circle cx="1364" cy="690" r="4" fill="#c0392b" />
-        <text className="sign-text" x="1450" textAnchor="middle">
-          <tspan x="1450" y="728">{isTouch() ? 'Tik' : 'Klik'} ergens</tspan>
-          <tspan x="1450" y="758">om te beginnen</tspan>
-        </text>
+        <ellipse cx="-40" cy="-46" rx="11" ry="5" fill="#2e6b3f" transform="rotate(-30 -40 -46)" />
+        <ellipse cx="-27" cy="-48" rx="11" ry="5" fill="#2e6b3f" transform="rotate(25 -27 -48)" />
+        <circle cx="-34" cy="-50" r="3.5" fill="#c0392b" />
+        <circle cx="-30" cy="-45" r="3.5" fill="#c0392b" />
+
+        {/* Voorkant van de mand met vlechtwerk */}
+        <path d="M-55 -38 Q 0 -28 55 -38 L 47 -2 Q 0 8 -47 -2 Z" fill="#b5803f" />
+        {[-28, -19, -10].map((ly, i) => (
+          <path key={ly} d={`M${-53 + i * 2} ${ly} Q 0 ${ly + 9} ${53 - i * 2} ${ly}`} fill="none" stroke="#8a5a2b" strokeWidth="2" />
+        ))}
+        {[-40, -30, -20, -10, 0, 10, 20, 30, 40].map((lx, i) => (
+          <line key={lx} x1={lx} y1={-33 + Math.abs(lx) * 0.04} x2={lx * 0.92} y2={2 - Math.abs(lx) * 0.06} stroke="#9a6a35" strokeWidth="1.5" strokeDasharray="4.5 4.5" strokeDashoffset={i % 2 ? 4.5 : 0} />
+        ))}
+        {/* Rand en hengsels */}
+        <path d="M-55 -38 Q 0 -28 55 -38" fill="none" stroke="#c99555" strokeWidth="6" strokeLinecap="round" />
+        <path d="M-56 -36 q -11 4 -7 15" fill="none" stroke="#8a5a2b" strokeWidth="4" strokeLinecap="round" />
+        <path d="M56 -36 q 11 4 7 15" fill="none" stroke="#8a5a2b" strokeWidth="4" strokeLinecap="round" />
       </g>
       </g>
     </svg>

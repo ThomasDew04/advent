@@ -24,14 +24,6 @@
   background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-.sign {
-  transition: opacity 0.5s ease;
-}
-.is-zoomed .sign {
-  opacity: 0;
-  pointer-events: none;
-}
-
 /* Kerstballen = luikjes */
 .bauble-number {
   font-family: Georgia, 'Times New Roman', serif;
@@ -220,26 +212,6 @@
   }
 }
 
-/* Tekst op het bordje */
-.sign-text {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 25px;
-  font-weight: bold;
-  font-style: italic;
-  fill: #fdf3dc;
-  animation: invite 2.4s ease-in-out infinite;
-}
-
-@keyframes invite {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-
 /* Puppy: kwispelen en ademen */
 .puppy-tail {
   transform-box: view-box;
@@ -278,7 +250,6 @@
     opacity: 0.4;
   }
   .bauble.is-wiggling,
-  .sign-text,
   .puppy-tail,
   .puppy-body,
   .flake,
