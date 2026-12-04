@@ -10,6 +10,15 @@
 //   puzzle – schuifpuzzel:      { type: 'puzzle', title, image, alt, caption }
 //           (caption verschijnt als de puzzel af is; optioneel size: 4 voor 4×4 i.p.v. 3×3;
 //            gebruik een liggende foto, best verkleind tot ±1500 px breed)
+//   snow  – foto onder sneeuw:  { type: 'snow', title, image, alt, caption }
+//           (veeg de sneeuw weg; caption verschijnt als (bijna) alles weg is)
+//   setShoe: true – (bij elk type) extra knop "Zet je schoen voor Sinterklaas" op het kaartje;
+//           daarna staat de lege laars met een wortel onder de boom, vanaf 6 december vol snoepgoed
+//   shoe  – Sinterklaas-schoentje: { type: 'shoe', title, intro, image, alt, note, signature, letter }
+//           (geen hamer: de bal gaat meteen open en blijft heel; het schoentje onder de boom opent hem ook.
+//            Tik op het schoentje: het snoepgoed springt eruit, daarna verschijnen de foto en een briefje (note);
+//            letter = de chocoladeletter, zonder letter wordt het een chocoladehartje;
+//            image: null toont een placeholder, zonder image en alt geen foto)
 //
 // Dagen die hier nog niet staan, tonen "Wat hier in zit, volgt binnenkort…".
 
@@ -17,6 +26,7 @@ import clownie from '../images/clownie.jpg'
 import eerste from '../images/eerste.jpg'
 import auwch from '../images/auwch.jpg'
 import schuif from '../images/schuif-web.jpg'
+import ski from '../images/ski-web.jpg'
 
 export const DAYS = {
   1: {
@@ -51,5 +61,22 @@ export const DAYS = {
     image: schuif,
     alt: 'Selfie van ons twee aan het water bij zonsondergang',
     caption: 'Gelukt! 🧩',
+  },
+  5: {
+    type: 'snow',
+    title: 'Brrr, sneeuw!',
+    image: ski,
+    alt: 'Zwart-witfoto van ons twee met skihelm en skibril, hoofden tegen elkaar in de sneeuw',
+    caption: 'Ik kijk er enorm naar uit om samen met jou op skivakantie te gaan!',
+    setShoe: true,
+  },
+  6: {
+    type: 'shoe',
+    title: 'Sinterklaas is geweest!',
+    intro: 'Kijk eens, je schoentje staat vol… Tik erop!',
+    image: null,
+    alt: '',
+    note: 'Omdat je dit jaar zo braaf was… 😇',
+    signature: 'De Sint',
   },
 }

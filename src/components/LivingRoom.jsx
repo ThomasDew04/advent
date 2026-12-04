@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import './LivingRoom.css'
 import Baubles from './Baubles.jsx'
+import { ShoeArt } from './Shoe.jsx'
+import { DAYS } from '../content/days.js'
 import { TREE_X, TIERS } from './tree.js'
 import { frame, isPortrait, useAspect, useViewBox } from '../utils/framing.js'
 
@@ -171,7 +173,11 @@ const STOCKINGS = [
   { x: 890, color: '#b03a2e' },
 ]
 
-function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay }) {
+function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay, shoeSet, onShoeClick }) {
+  // Gezet op 5 december: lege laars met een wortel. Vanaf 6 december: vol snoepgoed.
+  const shoeFilled = unlockedUntil >= 6
+  const showShoe = shoeFilled || (shoeSet && unlockedUntil >= 5)
+
   const svgRef = useRef(null)
   const aspect = useAspect()
   const target = zoomed
@@ -551,6 +557,27 @@ function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay
       {PRESENTS.map((p, i) => (
         <Present key={i} {...p} />
       ))}
+
+      {/* Sinterklaas-laars onder de boom (ook zichtbaar op een gsm rechtop) */}
+      {showShoe && (
+        <g
+          className={`room-shoe${shoeFilled ? ' is-filled' : ''}`}
+          transform="translate(1036 640) scale(0.45)"
+          role="button"
+          tabIndex={0}
+          aria-label={shoeFilled ? 'Sinterklaas-schoentje vol snoepgoed' : 'Je schoen, met een wortel voor het paard'}
+          onClick={(e) => {
+            e.stopPropagation()
+            onShoeClick()
+          }}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onShoeClick()}
+        >
+          <ellipse cx="180" cy="219" rx="125" ry="12" fill="#000" opacity="0.25" />
+          <ShoeArt letter={DAYS[6]?.letter} filled={shoeFilled} />
+          {/* Onzichtbaar klikvlak over de hele laars, ook tussen de schacht en de voet */}
+          <rect x="50" y="-10" width="250" height="235" fill="transparent" />
+        </g>
+      )}
 
       {/* Rieten mand met een opgerolde plaid en dennenappels */}
       <g transform="translate(1440 868) scale(1.2)" style={{ filter: 'drop-shadow(0 6px 8px rgba(0,0,0,0.4))' }}>

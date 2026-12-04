@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
+import { reducedMotion } from '../utils/framing.js'
 
 function TextDoor({ text }) {
   return <p className="door-text">{text}</p>
@@ -386,11 +388,207 @@ function PuzzleDoor({ image, alt, caption, size = 3 }) {
   )
 }
 
+// Foto onder een laag sneeuw: veeg met je vinger of muis de sneeuw weg. Is (bijna) alles weg,
+// dan smelt de rest, verschijnt het tekstje en volgt er confetti.
+const SNOW_CLEAR = 0.9 // vanaf dit deel weggeveegd telt het als klaar
+
+function paintSnow(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#f7faff')
+  g.addColorStop(1, '#dbe6f4')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+  // Korrelige sneeuw met hier en daar een glinstering
+  const n = Math.round((w * h) / 90)
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(176, 197, 224, 0.35)' : 'rgba(255, 255, 255, 0.9)'
+    ctx.beginPath()
+    ctx.arc(Math.random() * w, Math.random() * h, 0.6 + Math.random() * 1.8, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  for (let i = 0; i < n / 40; i++) {
+    const x = Math.random() * w
+    const y = Math.random() * h
+    const r = 2 + Math.random() * 3
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(x - r, y)
+    ctx.lineTo(x + r, y)
+    ctx.moveTo(x, y - r)
+    ctx.lineTo(x, y + r)
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#8fa6c4'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `italic ${Math.round(w / 14)}px Georgia, 'Times New Roman', serif`
+  ctx.fillText('Veeg de sneeuw weg…', w / 2, h / 2)
+  ctx.font = `${Math.round(w / 9)}px sans-serif`
+  ctx.fillText('❄️', w / 2, h / 2 - w / 7)
+}
+
+function SnowDoor({ image, alt, caption }) {
+  const canvasRef = useRef(null)
+  const last = useRef(null)
+  const strokes = useRef(0)
+  const painted = useRef(false)
+  const [cleared, setCleared] = useState(false)
+
+  // Sneeuw tekenen zodra de foto zijn plaats heeft; bij een andere grootte de sneeuw meeschalen
+  const setup = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    // Echte maat in de lay-out (zonder de pop-in animatie van de kaart)
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
+    if (!width || !height) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = Math.round(width * dpr)
+    const h = Math.round(height * dpr)
+    if (canvas.width === w && canvas.height === h) return
+    // Al sneeuw getekend? Dan de (deels weggeveegde) sneeuw meeschalen naar de nieuwe maat
+    let copy = null
+    if (painted.current) {
+      copy = document.createElement('canvas')
+      copy.width = canvas.width
+      copy.height = canvas.height
+      copy.getContext('2d').drawImage(canvas, 0, 0)
+    }
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (copy) ctx.drawImage(copy, 0, 0, w, h)
+    else paintSnow(ctx, w, h)
+    painted.current = true
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ro = new ResizeObserver(setup)
+    ro.observe(canvas)
+    return () => ro.disconnect()
+  }, [])
+
+  const point = (e) => {
+    const canvas = canvasRef.current
+    const r = canvas.getBoundingClientRect()
+    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height }
+  }
+
+  const checkCleared = () => {
+    const canvas = canvasRef.current
+    if (!painted.current) return
+    const { data } = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height)
+    let clear = 0
+    let total = 0
+    for (let i = 3; i < data.length; i += 4 * 16) {
+      total++
+      if (data[i] < 128) clear++
+    }
+    if (clear / total >= SNOW_CLEAR) setCleared(true)
+  }
+
+  const sweep = (e) => {
+    if (cleared || !last.current || !painted.current) return
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    const p = point(e)
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = canvas.width * 0.16
+    ctx.shadowColor = '#000'
+    ctx.shadowBlur = canvas.width * 0.03
+    ctx.beginPath()
+    ctx.moveTo(last.current.x, last.current.y)
+    ctx.lineTo(p.x + 0.01, p.y)
+    ctx.stroke()
+    last.current = p
+    if (++strokes.current % 12 === 0) checkCleared()
+  }
+
+  const start = (e) => {
+    if (cleared) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    last.current = point(e)
+    sweep(e)
+  }
+  const stop = () => {
+    if (!last.current) return
+    last.current = null
+    checkCleared()
+  }
+
+  return (
+    <figure className={`door-photo snow-photo${cleared ? ' is-cleared' : ''}`}>
+      <div className="snow-frame">
+        <img src={image} alt={alt ?? ''} onLoad={setup} />
+        <canvas
+          ref={canvasRef}
+          className="snow-layer"
+          role="img"
+          aria-label="Foto onder een laag sneeuw. Veeg om de sneeuw weg te halen, of druk op Enter."
+          tabIndex={cleared ? -1 : 0}
+          onPointerDown={start}
+          onPointerMove={sweep}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setCleared(true))}
+        />
+      </div>
+      <figcaption className="snow-caption" aria-live="polite">
+        {cleared ? caption : ''}
+      </figcaption>
+      {cleared && <Confetti />}
+    </figure>
+  )
+}
+
+// Sinterklaas-schoentje: tik erop, het snoepgoed springt eruit en daarna verschijnen een foto en een briefje van de Sint
+const SHOE_POP_MS = 1300
+
+function ShoeDoor({ intro, image, alt, note, signature, letter }) {
+  const [phase, setPhase] = useState('closed') // closed -> popping -> open
+
+  useEffect(() => {
+    if (phase !== 'popping') return
+    const t = setTimeout(() => setPhase('open'), reducedMotion() ? 0 : SHOE_POP_MS)
+    return () => clearTimeout(t)
+  }, [phase])
+
+  return (
+    <div className={`shoe-door is-${phase}`}>
+      {phase === 'closed' && <p className="shoe-intro">{intro || 'Sinterklaas is langs geweest… Tik op je schoentje!'}</p>}
+      <button className="shoe-button" onClick={() => setPhase('popping')} disabled={phase !== 'closed'} aria-label="Open je schoentje">
+        <svg viewBox={SHOE_VIEWBOX} aria-hidden="true">
+          <ShoeArt letter={letter} />
+        </svg>
+      </button>
+      {phase === 'open' && (
+        <div className="shoe-reveal">
+          {(image !== undefined || alt) && <PhotoDoor image={image} alt={alt} />}
+          {(note || signature) && (
+            <div className="shoe-note">
+              {note && <p>{note}</p>}
+              {signature && <p className="shoe-signature">{signature}</p>}
+            </div>
+          )}
+          <Confetti />
+        </div>
+      )}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
   quiz: QuizDoor,
   puzzle: PuzzleDoor,
+  shoe: ShoeDoor,
+  snow: SnowDoor,
 }
 
 function DoorContent({ content }) {

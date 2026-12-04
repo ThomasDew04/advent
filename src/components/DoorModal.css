@@ -41,7 +41,9 @@
 }
 
 .door-card--photo,
-.door-card--puzzle {
+.door-card--puzzle,
+.door-card--shoe,
+.door-card--snow {
   width: min(100%, 520px);
 }
 
@@ -484,4 +486,208 @@
   .hint-no.is-dodging {
     transition: none;
   }
+}
+
+/* Sinterklaas-schoentje */
+.shoe-intro {
+  margin: 0 0 8px;
+  font-style: italic;
+}
+.shoe-button {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.shoe-button:disabled {
+  cursor: default;
+}
+.shoe-button:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.shoe-button svg {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  max-height: 34dvh;
+  overflow: visible;
+  transition: max-height 0.6s ease;
+}
+/* Eens open: het schoentje wat kleiner, zodat de foto en het gedichtje erbij passen */
+.shoe-door.is-open .shoe-button svg {
+  max-height: 18vh;
+  max-height: 18dvh;
+}
+
+/* Dicht: het schoentje wiebelt af en toe, alsof er iets in zit */
+.shoe-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.shoe-door.is-closed .shoe-body {
+  animation: shoe-wiggle 2.4s ease-in-out infinite;
+}
+@keyframes shoe-wiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg);
+  }
+  76% {
+    transform: rotate(-4deg);
+  }
+  84% {
+    transform: rotate(3deg);
+  }
+  92% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* Open: de schoen springt even op en het snoepgoed vliegt eruit */
+.shoe-door.is-popping .shoe-body {
+  animation: shoe-jump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes shoe-jump {
+  40% {
+    transform: translateY(-12px) scale(1.04, 0.96);
+  }
+}
+.shoe-treat {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.shoe-door.is-popping .shoe-treat {
+  animation: shoe-treat-fly 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  animation-delay: calc(0.15s + var(--delay));
+}
+.shoe-door.is-open .shoe-treat {
+  transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+}
+@keyframes shoe-treat-fly {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.9);
+  }
+  45% {
+    transform: translate(calc(var(--tx) * 0.55), calc(var(--ty) - 70px)) rotate(calc(var(--rot) * 4)) scale(1.15);
+  }
+  80% {
+    transform: translate(var(--tx), calc(var(--ty) + 4px)) rotate(var(--rot)) scale(1);
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(1);
+  }
+}
+
+.shoe-reveal {
+  margin-top: 14px;
+  animation: fade-in 0.6s ease-out;
+}
+/* Klein briefje van de Sint, schuin onder de foto */
+.shoe-note {
+  width: fit-content;
+  max-width: 90%;
+  margin: 18px auto 0;
+  padding: 10px 18px 12px;
+  background: #fffdf6;
+  border: 1px solid #e6d5b0;
+  border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transform: rotate(-2deg);
+  font-style: italic;
+}
+.shoe-note p {
+  margin: 0;
+}
+.shoe-note .shoe-signature {
+  margin: 6px 0 0;
+  text-align: right;
+  font-weight: bold;
+  color: #922b21;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shoe-door .shoe-body,
+  .shoe-door .shoe-treat,
+  .shoe-reveal {
+    animation: none !important;
+  }
+  .shoe-door.is-popping .shoe-treat {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--rot));
+  }
+}
+
+/* Foto onder een laag sneeuw */
+.snow-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  line-height: 0;
+}
+.snow-frame img {
+  display: block;
+}
+.snow-layer {
+  position: absolute;
+  /* binnen de witte rand van de foto */
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border-radius: 4px; /* binnenhoek van de foto: 10px afronding min 6px rand */
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  transition: opacity 0.9s ease;
+}
+.snow-layer:active {
+  cursor: grabbing;
+}
+.snow-layer:focus-visible {
+  box-shadow: 0 0 0 3px #d4af37;
+}
+/* Klaar: de laatste restjes sneeuw smelten weg */
+.snow-photo.is-cleared .snow-layer {
+  opacity: 0;
+  pointer-events: none;
+}
+.snow-caption {
+  min-height: 1.5em;
+}
+.snow-photo.is-cleared .snow-caption {
+  animation: fade-in 0.8s ease 0.4s both;
+}
+
+/* Knop om je schoen te zetten (5 december) */
+.set-shoe {
+  display: block;
+  margin: -8px auto 16px;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 8px 18px;
+  border: 2px solid #c0392b;
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #922b21;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.set-shoe:hover {
+  background: #fdecea;
+}
+.set-shoe:active {
+  transform: scale(0.97);
+}
+.set-shoe-done {
+  margin: -8px 0 16px;
+  font-size: 0.95rem;
+  font-style: italic;
+  color: #1e8449;
+  animation: fade-in 0.4s ease-out;
 }

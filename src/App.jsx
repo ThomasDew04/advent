@@ -3,6 +3,8 @@ import LivingRoom from './components/LivingRoom.jsx'
 import DoorModal from './components/DoorModal.jsx'
 import BreakBauble from './components/BreakBauble.jsx'
 import { isOpened, markOpened } from './utils/opened.js'
+import { DAYS } from './content/days.js'
+import { isShoeSet, setShoe } from './utils/shoe.js'
 import OutsideScene from './components/OutsideScene.jsx'
 import * as music from './audio/music.js'
 import * as ambience from './audio/ambience.js'
@@ -17,6 +19,7 @@ function App() {
   const [breaking, setBreaking] = useState(null) // kerstbal die voor het eerst opengebroken wordt
   const [wiggle, setWiggle] = useState({ day: null, n: 0 })
   const [toast, setToast] = useState(null)
+  const [shoeSet, setShoeSet] = useState(() => isShoeSet())
 
   const [inside, setInside] = useState(() => isInside())
   const [walking, setWalking] = useState(false)
@@ -80,7 +83,8 @@ function App() {
   const selectDay = (day) => {
     if (day <= unlockedUntil) {
       // De eerste keer: eerst openbreken met de hamer. Daarna gaat het luikje meteen open.
-      if (isOpened(day)) setOpenDay(day)
+      // Het Sinterklaas-schoentje gaat meteen open, de bal blijft heel aan de boom hangen.
+      if (isOpened(day) || DAYS[day]?.type === 'shoe') setOpenDay(day)
       else setBreaking(day)
     } else {
       setWiggle((w) => ({ day, n: w.n + 1 }))
@@ -142,6 +146,12 @@ function App() {
         today={today}
         wiggle={wiggle}
         onSelectDay={selectDay}
+        shoeSet={shoeSet}
+        onShoeClick={() =>
+          unlockedUntil >= 6
+            ? selectDay(6)
+            : setToast({ text: 'Je schoen staat klaar… Vannacht komt de Sint langs! 🐴', id: Date.now() })
+        }
       />
 
       {zoomed ? (
@@ -182,7 +192,17 @@ function App() {
         />
       )}
 
-      {openDay && <DoorModal day={openDay} onClose={() => setOpenDay(null)} />}
+      {openDay && (
+        <DoorModal
+          day={openDay}
+          onClose={() => setOpenDay(null)}
+          shoeSet={shoeSet}
+          onSetShoe={() => {
+            setShoe()
+            setShoeSet(true)
+          }}
+        />
+      )}
     </>
   )
 }
