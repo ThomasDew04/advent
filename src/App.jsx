@@ -4,7 +4,7 @@ import DoorModal from './components/DoorModal.jsx'
 import BreakBauble from './components/BreakBauble.jsx'
 import { isOpened, markOpened } from './utils/opened.js'
 import { DAYS } from './content/days.js'
-import { isShoeSet, setShoe } from './utils/shoe.js'
+import { isShoeOpened, isShoeSet, markShoeOpened, setShoe } from './utils/shoe.js'
 import OutsideScene from './components/OutsideScene.jsx'
 import * as music from './audio/music.js'
 import * as ambience from './audio/ambience.js'
@@ -20,6 +20,7 @@ function App() {
   const [wiggle, setWiggle] = useState({ day: null, n: 0 })
   const [toast, setToast] = useState(null)
   const [shoeSet, setShoeSet] = useState(() => isShoeSet())
+  const [shoeOpened, setShoeOpened] = useState(() => isShoeOpened())
 
   const [inside, setInside] = useState(() => isInside())
   const [walking, setWalking] = useState(false)
@@ -147,6 +148,7 @@ function App() {
         wiggle={wiggle}
         onSelectDay={selectDay}
         shoeSet={shoeSet}
+        shoeOpened={shoeOpened}
         onShoeClick={() =>
           unlockedUntil >= 6
             ? selectDay(6)
@@ -200,6 +202,11 @@ function App() {
           onSetShoe={() => {
             setShoe()
             setShoeSet(true)
+          }}
+          shoeOpened={shoeOpened}
+          onShoeOpened={() => {
+            markShoeOpened()
+            setShoeOpened(true)
           }}
         />
       )}

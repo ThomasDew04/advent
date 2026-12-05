@@ -3,7 +3,7 @@ import DoorContent from './DoorContent.jsx'
 import { DAYS } from '../content/days.js'
 import './DoorModal.css'
 
-function DoorModal({ day, onClose, shoeSet, onSetShoe }) {
+function DoorModal({ day, onClose, shoeSet, onSetShoe, shoeOpened, onShoeOpened }) {
   const closeRef = useRef(null)
   const content = DAYS[day]
 
@@ -27,7 +27,7 @@ function DoorModal({ day, onClose, shoeSet, onSetShoe }) {
         <p className="door-date">{day} december</p>
         {title && <h2 id="door-title">{title}</h2>}
         <div className="door-body">
-          <DoorContent content={content} />
+          <DoorContent content={content} shoeOpened={shoeOpened} onShoeOpened={onShoeOpened} />
         </div>
         {/* Op 5 december: je schoen zetten voor de Sint. Daarna staat hij (leeg, met een wortel) onder de boom. */}
         {content?.setShoe &&

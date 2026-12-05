@@ -27,6 +27,7 @@ import eerste from '../images/eerste.jpg'
 import auwch from '../images/auwch.jpg'
 import schuif from '../images/schuif-web.jpg'
 import ski from '../images/ski-web.jpg'
+import sint from '../images/sint.jpg'
 
 export const DAYS = {
   1: {
@@ -74,9 +75,9 @@ export const DAYS = {
     type: 'shoe',
     title: 'Sinterklaas is geweest!',
     intro: 'Kijk eens, je schoentje staat vol… Tik erop!',
-    image: null,
-    alt: '',
-    note: 'Omdat je dit jaar zo braaf was… 😇',
+    image: sint,
+    alt: 'Kinderfoto van een lachend jongetje in een geruit hemdje',
+    note: 'Omdat je dit jaar zo braaf was… meestal dan toch 😇\nGisteren bijvoorbeeld 🤦',
     signature: 'De Sint',
   },
 }

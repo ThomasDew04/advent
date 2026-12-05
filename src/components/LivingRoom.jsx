@@ -173,10 +173,11 @@ const STOCKINGS = [
   { x: 890, color: '#b03a2e' },
 ]
 
-function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay, shoeSet, onShoeClick }) {
+function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay, shoeSet, shoeOpened, onShoeClick }) {
   // Gezet op 5 december: lege laars met een wortel. Vanaf 6 december: vol snoepgoed.
+  // Eens uitgepakt (kaartje van 6 december) is hij weer weg.
   const shoeFilled = unlockedUntil >= 6
-  const showShoe = shoeFilled || (shoeSet && unlockedUntil >= 5)
+  const showShoe = !shoeOpened && (shoeFilled || (shoeSet && unlockedUntil >= 5))
 
   const svgRef = useRef(null)
   const aspect = useAspect()

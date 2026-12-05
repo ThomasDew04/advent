@@ -549,23 +549,36 @@ function SnowDoor({ image, alt, caption }) {
 // Sinterklaas-schoentje: tik erop, het snoepgoed springt eruit en daarna verschijnen een foto en een briefje van de Sint
 const SHOE_POP_MS = 1300
 
-function ShoeDoor({ intro, image, alt, note, signature, letter }) {
-  const [phase, setPhase] = useState('closed') // closed -> popping -> open
+function ShoeDoor({ intro, image, alt, note, signature, letter, shoeOpened, onShoeOpened }) {
+  // Al eens uitgepakt: meteen de foto en het briefje tonen
+  const [alreadyOpened] = useState(() => !!shoeOpened)
+  const [phase, setPhase] = useState(alreadyOpened ? 'open' : 'closed') // closed -> popping -> open
+
+  const onOpenedRef = useRef(onShoeOpened)
+  useEffect(() => {
+    onOpenedRef.current = onShoeOpened
+  }, [onShoeOpened])
 
   useEffect(() => {
     if (phase !== 'popping') return
-    const t = setTimeout(() => setPhase('open'), reducedMotion() ? 0 : SHOE_POP_MS)
+    const t = setTimeout(() => {
+      setPhase('open')
+      onOpenedRef.current?.() // het schoentje onder de boom verdwijnt
+    }, reducedMotion() ? 0 : SHOE_POP_MS)
     return () => clearTimeout(t)
   }, [phase])
 
   return (
     <div className={`shoe-door is-${phase}`}>
       {phase === 'closed' && <p className="shoe-intro">{intro || 'Sinterklaas is langs geweest… Tik op je schoentje!'}</p>}
-      <button className="shoe-button" onClick={() => setPhase('popping')} disabled={phase !== 'closed'} aria-label="Open je schoentje">
-        <svg viewBox={SHOE_VIEWBOX} aria-hidden="true">
-          <ShoeArt letter={letter} />
-        </svg>
-      </button>
+      {/* Het schoentje zelf verdwijnt zodra de verrassing verschijnt */}
+      {phase !== 'open' && (
+        <button className="shoe-button" onClick={() => setPhase('popping')} disabled={phase !== 'closed'} aria-label="Open je schoentje">
+          <svg viewBox={SHOE_VIEWBOX} aria-hidden="true">
+            <ShoeArt letter={letter} />
+          </svg>
+        </button>
+      )}
       {phase === 'open' && (
         <div className="shoe-reveal">
           {(image !== undefined || alt) && <PhotoDoor image={image} alt={alt} />}
@@ -575,7 +588,7 @@ function ShoeDoor({ intro, image, alt, note, signature, letter }) {
               {signature && <p className="shoe-signature">{signature}</p>}
             </div>
           )}
-          <Confetti />
+          {!alreadyOpened && <Confetti />}
         </div>
       )}
     </div>
@@ -591,10 +604,10 @@ const RENDERERS = {
   snow: SnowDoor,
 }
 
-function DoorContent({ content }) {
+function DoorContent({ content, shoeOpened, onShoeOpened }) {
   const Renderer = content && RENDERERS[content.type]
   if (!Renderer) return <p className="door-text">Wat hier in zit, volgt binnenkort…</p>
-  return <Renderer {...content} />
+  return <Renderer {...content} shoeOpened={shoeOpened} onShoeOpened={onShoeOpened} />
 }
 
 export default DoorContent
