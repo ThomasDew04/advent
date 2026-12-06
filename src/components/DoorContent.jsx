@@ -595,6 +595,161 @@ function ShoeDoor({ intro, image, alt, note, signature, letter, shoeOpened, onSh
   )
 }
 
+// Cijferslot: vier wieltjes die je met de pijltjes of door te vegen draait.
+// Druk op de knop om te proberen: fout = het slot schudt, juist = het slot springt open en valt weg.
+const WHEEL_H = 52 // hoogte van één cijfer in het venstertje (px)
+const mod10 = (n) => ((n % 10) + 10) % 10
+
+function LockWheel({ value, onTurn, onEnter, disabled, index }) {
+  const drag = useRef(null)
+
+  const down = (e) => {
+    if (disabled) return
+    e.preventDefault() // geen tekst selecteren tijdens het vegen
+    e.currentTarget.focus()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    drag.current = e.clientY
+  }
+  const move = (e) => {
+    if (drag.current === null) return
+    const dy = e.clientY - drag.current
+    if (Math.abs(dy) >= WHEEL_H * 0.6) {
+      onTurn(dy < 0 ? 1 : -1) // naar boven vegen = volgend cijfer
+      drag.current = e.clientY
+    }
+  }
+  const up = () => (drag.current = null)
+
+  const key = (e) => {
+    if (disabled) return
+    if (e.key === 'ArrowUp') onTurn(1)
+    else if (e.key === 'ArrowDown') onTurn(-1)
+    else if (/^[0-9]$/.test(e.key)) onTurn(Number(e.key) - mod10(value))
+    else if (e.key === 'Enter') onEnter?.()
+    else return
+    e.preventDefault()
+  }
+
+  // Een paar cijfers rond het huidige; elk cijfer houdt zijn eigen sleutel zodat het vloeiend meeschuift
+  const strip = []
+  for (let n = value - 2; n <= value + 2; n++) strip.push(n)
+
+  return (
+    <div className="lock-wheel">
+      <button className="lock-arrow" onClick={() => onTurn(1)} disabled={disabled} aria-label={`Wieltje ${index + 1} hoger`} tabIndex={-1}>
+        ▲
+      </button>
+      <div
+        className="lock-window"
+        role="spinbutton"
+        aria-label={`Wieltje ${index + 1}`}
+        aria-valuenow={mod10(value)}
+        aria-valuemin={0}
+        aria-valuemax={9}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={key}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+      >
+        {strip.map((n) => (
+          <span key={n} className="lock-digit" style={{ transform: `translateY(${(n - value) * WHEEL_H}px)` }} aria-hidden="true">
+            {mod10(n)}
+          </span>
+        ))}
+      </div>
+      <button className="lock-arrow" onClick={() => onTurn(-1)} disabled={disabled} aria-label={`Wieltje ${index + 1} lager`} tabIndex={-1}>
+        ▼
+      </button>
+    </div>
+  )
+}
+
+// Het slot met de knop. Zat het juist, dan valt het slot van het scherm (in een portal, los van de kaart,
+// zodat het echt tot onder het scherm kan vallen) en wordt de geblurde foto erachter scherp.
+function LockDoor({ code, hint, image, alt, caption }) {
+  const digits = String(code).split('').map(Number)
+  const [wheels, setWheels] = useState(() => digits.map(() => 0))
+  const [phase, setPhase] = useState('locked') // locked -> wrong -> locked ... -> opening -> falling -> open
+  const [tries, setTries] = useState(0)
+  const [fallRect, setFallRect] = useState(null)
+  const lockRef = useRef(null)
+  const locked = phase === 'locked' || phase === 'wrong'
+
+  useEffect(() => {
+    const quick = reducedMotion()
+    const next = { wrong: ['locked', 650], opening: ['falling', 750], falling: ['open', 1100] }[phase]
+    if (!next) return
+    if (phase === 'opening') {
+      // Midden van het (verkleinde) slot en zijn echte breedte; het vallende slot krijgt dezelfde verkleining
+      const el = lockRef.current
+      const r = el?.getBoundingClientRect()
+      if (r) setFallRect({ cx: r.left + r.width / 2, cy: r.top + r.height / 2, width: el.offsetWidth })
+    }
+    const t = setTimeout(() => setPhase(next[0]), quick && phase !== 'wrong' ? 0 : next[1])
+    return () => clearTimeout(t)
+  }, [phase])
+
+  const turn = (i, step) => phase === 'locked' && setWheels((ws) => ws.map((w, k) => (k === i ? w + step : w)))
+
+  const check = () => {
+    if (phase !== 'locked') return
+    const correct = wheels.every((w, i) => mod10(w) === digits[i])
+    setTries((n) => n + 1)
+    setPhase(correct ? 'opening' : 'wrong')
+  }
+
+  const lock = (extra = '') => (
+    <div className={`lock${extra}`} ref={extra ? undefined : lockRef}>
+      <div className="lock-shackle" aria-hidden="true" />
+      <div className="lock-body">
+        <div className="lock-wheels">
+          {wheels.map((w, i) => (
+            <LockWheel key={i} index={i} value={w} onTurn={(step) => turn(i, step)} onEnter={check} disabled={!locked} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className={`lock-door is-${phase}`}>
+      {locked && hint && <p className="lock-hint">{hint}</p>}
+      {locked && (
+        <p className="lock-feedback" role="status">
+          {tries > 0 ? 'Helaas, dat is niet de juiste code… 🔒' : ''}
+        </p>
+      )}
+      <figure className="lock-photo">
+        <div className="lock-stage">
+          {/* Alleen de foto wordt afgeknipt (voor de vage randen van de blur), het slot mag erbuiten komen */}
+          <div className="lock-clip">
+            <img src={image} alt={phase === 'open' ? alt ?? '' : 'Een wazige foto achter een slot'} />
+          </div>
+          {(locked || phase === 'opening') && <div className="lock-holder">{lock()}</div>}
+        </div>
+        {phase === 'open' && caption && <figcaption className="lock-caption">{caption}</figcaption>}
+      </figure>
+      {locked && (
+        <>
+          <button className="lock-try" onClick={check} disabled={phase !== 'locked'}>
+            🔓 Open het slot
+          </button>
+        </>
+      )}
+      {phase === 'falling' && fallRect &&
+        createPortal(
+          <div className="lock-fall" style={{ left: fallRect.cx, top: fallRect.cy, width: fallRect.width }} aria-hidden="true">
+            {lock(' is-falling')}
+          </div>,
+          document.body,
+        )}
+      {phase === 'open' && <Confetti />}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -602,6 +757,7 @@ const RENDERERS = {
   puzzle: PuzzleDoor,
   shoe: ShoeDoor,
   snow: SnowDoor,
+  lock: LockDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {

@@ -14,6 +14,10 @@
 //           (veeg de sneeuw weg; caption verschijnt als (bijna) alles weg is)
 //   setShoe: true – (bij elk type) extra knop "Zet je schoen voor Sinterklaas" op het kaartje;
 //           daarna staat de lege laars met een wortel onder de boom, vanaf 6 december vol snoepgoed
+//   lock  – cijferslot:         { type: 'lock', title, code, hint, image, alt, caption }
+//           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
+//            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
+//            zonder hint geen hint-tekstje)
 //   shoe  – Sinterklaas-schoentje: { type: 'shoe', title, intro, image, alt, note, signature, letter }
 //           (geen hamer: de bal gaat meteen open en blijft heel; het schoentje onder de boom opent hem ook.
 //            Tik op het schoentje: het snoepgoed springt eruit, daarna verschijnen de foto en een briefje (note);
@@ -27,6 +31,7 @@ import eerste from '../images/eerste.jpg'
 import auwch from '../images/auwch.jpg'
 import schuif from '../images/schuif-web.jpg'
 import ski from '../images/ski-web.jpg'
+import strand from '../images/strand-web.jpg'
 import sint from '../images/sint.jpg'
 
 export const DAYS = {
@@ -79,5 +84,14 @@ export const DAYS = {
     alt: 'Kinderfoto van een lachend jongetje in een geruit hemdje',
     note: 'Omdat je dit jaar zo braaf was… meestal dan toch 😇\nGisteren bijvoorbeeld 🤦',
     signature: 'De Sint',
+  },
+  7: {
+    type: 'lock',
+    title: 'Kraak het slot!',
+    code: '1608',
+    hint: '',
+    image: strand,
+    alt: 'Vuurwerk boven het strand in de nacht, met silhouetten van toeschouwers op de voorgrond',
+    caption: '',
   },
 }
