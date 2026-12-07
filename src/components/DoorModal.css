@@ -1000,3 +1000,54 @@
 .lock-feedback:empty {
   margin: 0;
 }
+
+/* Typvraag */
+.answer-form {
+  display: flex;
+  gap: 8px;
+}
+.answer-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: max(16px, 1rem); /* niet kleiner dan 16px, anders zoomt een iPhone in */
+  padding: 10px 14px;
+  border: 2px solid #d4af37;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #4a2c1c;
+  outline: none;
+}
+.answer-input:focus-visible {
+  border-color: #b8952a;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.3);
+}
+.answer-input.is-wrong {
+  border-color: #c0392b;
+  animation: shake 0.3s ease 2;
+}
+.answer-input.is-correct {
+  border-color: #1e8449;
+  background: #e9f7ef;
+  color: #1e8449;
+  font-weight: bold;
+}
+.answer-submit {
+  font: inherit;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #1e8449;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+.answer-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-input.is-wrong {
+    animation: none;
+  }
+}

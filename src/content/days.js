@@ -14,6 +14,9 @@
 //           (veeg de sneeuw weg; caption verschijnt als (bijna) alles weg is)
 //   setShoe: true – (bij elk type) extra knop "Zet je schoen voor Sinterklaas" op het kaartje;
 //           daarna staat de lege laars met een wortel onder de boom, vanaf 6 december vol snoepgoed
+//   answer – typvraag:         { type: 'answer', title, question, answers: [...], explanation, hint }
+//           (ze typt het antwoord; hoofdletters, leestekens en een kleine typfout tellen niet mee;
+//            answers = alle antwoorden die goed zijn; hint verschijnt na 3 foute pogingen, zonder hint geen tip)
 //   lock  – cijferslot:         { type: 'lock', title, code, hint, image, alt, caption }
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
@@ -93,5 +96,13 @@ export const DAYS = {
     image: strand,
     alt: 'Vuurwerk boven het strand in de nacht, met silhouetten van toeschouwers op de voorgrond',
     caption: '',
+  },
+  8: {
+    type: 'answer',
+    title: 'Muziekquiz 🎶',
+    question: 'Wat is mijn lievelingsliedje?',
+    answers: ['Hey There Delilah', 'Delilah'],
+    explanation: 'Juist! Hey There Delilah 🎶',
+    hint: 'het begint met "Hey there…"',
   },
 }

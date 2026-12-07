@@ -750,6 +750,92 @@ function LockDoor({ code, hint, image, alt, caption }) {
   )
 }
 
+// Typvraag: ze typt het antwoord zelf. Hoofdletters, leestekens, accenten en een kleine typfout tellen niet mee.
+const normalize = (t) =>
+  t
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z0-9]/g, '')
+
+const distance = (a, b) => {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  return row[b.length]
+}
+
+const isRightAnswer = (input, answers) => {
+  const given = normalize(input)
+  if (!given) return false
+  return answers.some((a) => {
+    const want = normalize(a)
+    // juist als het (bijna) hetzelfde is, of als het juiste antwoord erin staat (bv. met de zanger erbij)
+    return given.includes(want) || distance(given, want) <= Math.max(1, Math.floor(want.length / 6))
+  })
+}
+
+function AnswerDoor({ question, answers, explanation, hint, hintAfter = 3 }) {
+  const [value, setValue] = useState('')
+  const [tries, setTries] = useState(0)
+  const [solved, setSolved] = useState(false)
+  const [shake, setShake] = useState(0)
+
+  const check = (e) => {
+    e.preventDefault()
+    if (solved || !value.trim()) return
+    if (isRightAnswer(value, answers)) setSolved(true)
+    else {
+      setTries((n) => n + 1)
+      setShake((n) => n + 1)
+    }
+  }
+
+  return (
+    <div className="answer-door">
+      <p className="door-quiz-question">{question}</p>
+      <form className="answer-form" onSubmit={check}>
+        <input
+          key={shake}
+          className={`answer-input${solved ? ' is-correct' : shake ? ' is-wrong' : ''}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={solved}
+          placeholder="Typ je antwoord…"
+          aria-label="Je antwoord"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck="false"
+          enterKeyHint="send"
+          autoFocus={shake > 0}
+        />
+        {!solved && (
+          <button className="answer-submit" type="submit" disabled={!value.trim()}>
+            Controleer
+          </button>
+        )}
+      </form>
+      <p className="door-quiz-feedback" role="status">
+        {solved
+          ? explanation || 'Juist!'
+          : tries === 0
+            ? ''
+            : hint && tries >= hintAfter
+              ? `Helaas… Tip: ${hint}`
+              : 'Helaas, probeer nog eens!'}
+      </p>
+      {solved && <Confetti />}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -758,6 +844,7 @@ const RENDERERS = {
   shoe: ShoeDoor,
   snow: SnowDoor,
   lock: LockDoor,
+  answer: AnswerDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
