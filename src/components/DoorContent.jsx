@@ -7,6 +7,16 @@ function TextDoor({ text }) {
   return <p className="door-text">{text}</p>
 }
 
+// Filmpje dat speelt als een gif: vanzelf, zonder geluid en telkens opnieuw
+function VideoDoor({ video, alt, caption }) {
+  return (
+    <figure className="door-photo">
+      <video src={video} autoPlay muted loop playsInline preload="auto" aria-label={alt} />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  )
+}
+
 function PhotoDoor({ image, alt, caption }) {
   return (
     <figure className="door-photo">
@@ -845,6 +855,7 @@ const RENDERERS = {
   snow: SnowDoor,
   lock: LockDoor,
   answer: AnswerDoor,
+  video: VideoDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {

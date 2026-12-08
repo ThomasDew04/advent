@@ -14,6 +14,9 @@
 //           (veeg de sneeuw weg; caption verschijnt als (bijna) alles weg is)
 //   setShoe: true – (bij elk type) extra knop "Zet je schoen voor Sinterklaas" op het kaartje;
 //           daarna staat de lege laars met een wortel onder de boom, vanaf 6 december vol snoepgoed
+//   video – filmpje met tekst: { type: 'video', title, video, alt, caption }
+//           (speelt als een gif: vanzelf, zonder geluid, telkens opnieuw; zet het filmpje in src/videos/,
+//            best eerst verkleind tot een mp4 van ±1 MB)
 //   answer – typvraag:         { type: 'answer', title, question, answers: [...], explanation, hint }
 //           (ze typt het antwoord; hoofdletters, leestekens en een kleine typfout tellen niet mee;
 //            answers = alle antwoorden die goed zijn; hint verschijnt na 3 foute pogingen, zonder hint geen tip)
@@ -36,6 +39,7 @@ import schuif from '../images/schuif-web.jpg'
 import ski from '../images/ski-web.jpg'
 import strand from '../images/strand-web.jpg'
 import sint from '../images/sint.jpg'
+import bebe from '../videos/bebe-web.mp4'
 
 export const DAYS = {
   1: {
@@ -104,5 +108,11 @@ export const DAYS = {
     answers: ['Hey There Delilah', 'Delilah'],
     explanation: 'Juist! Hey There Delilah 🎶',
     hint: 'het begint met "Hey there…"',
+  },
+  9: {
+    type: 'video',
+    video: bebe,
+    alt: 'Filmpje van iemand die door een dennenbos met mos wandelt',
+    caption: 'Ik deze vrijdag onderweg naar bebe 🥰',
   },
 }

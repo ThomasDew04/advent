@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Originele (grote) filmpjes niet mee naar GitHub; de site gebruikt de verkleinde -web.mp4
+src/videos/*.mov
