@@ -17,6 +17,9 @@
 //   video – filmpje met tekst: { type: 'video', title, video, alt, caption }
 //           (speelt als een gif: vanzelf, zonder geluid, telkens opnieuw; zet het filmpje in src/videos/,
 //            best eerst verkleind tot een mp4 van ±1 MB)
+//   capsule – tijdcapsule:     { type: 'capsule', title, intro, sealedText }
+//           (zij schrijft een berichtje; het wordt versleuteld op Netlify bewaard en is pas vanaf 24 december
+//            leesbaar via de geheime pagina /capsule. Zie netlify/functions/capsule.mjs)
 //   answer – typvraag:         { type: 'answer', title, question, answers: [...], explanation, hint }
 //           (ze typt het antwoord; hoofdletters, leestekens en een kleine typfout tellen niet mee;
 //            answers = alle antwoorden die goed zijn; hint verschijnt na 3 foute pogingen, zonder hint geen tip)
@@ -114,5 +117,10 @@ export const DAYS = {
     video: bebe,
     alt: 'Filmpje van iemand die door een dennenbos met mos wandelt',
     caption: 'Ik deze vrijdag onderweg naar bebe 🥰',
+  },
+  10: {
+    type: 'capsule',
+    title: 'Tijdcapsule ⏳',
+    intro: 'Schrijf een berichtje voor mij. Ik mag het pas op 24 december lezen 🔒 En die dag zit er in bal 24 ook iets van mij voor jou 🎁',
   },
 }

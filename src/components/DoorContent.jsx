@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
 import { reducedMotion } from '../utils/framing.js'
+import { getDraft, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
 function TextDoor({ text }) {
   return <p className="door-text">{text}</p>
@@ -846,6 +847,90 @@ function AnswerDoor({ question, answers, explanation, hint, hintAfter = 3 }) {
   )
 }
 
+// Tijdcapsule: zij schrijft een berichtje dat versleuteld op Netlify bewaard wordt en pas op 24 december open mag.
+function CapsuleDoor({ intro, sealedText }) {
+  const [text, setText] = useState(() => getDraft())
+  const [sent, setSent] = useState(() => sentCount())
+  const [writing, setWriting] = useState(() => sentCount() === 0)
+  const [status, setStatus] = useState('idle') // idle | sending | error
+  const [justSealed, setJustSealed] = useState(false)
+
+  const change = (e) => {
+    setText(e.target.value)
+    saveDraft(e.target.value)
+    if (status === 'error') setStatus('idle')
+  }
+
+  const seal = async () => {
+    const message = text.trim()
+    if (!message || status === 'sending') return
+    setStatus('sending')
+    try {
+      await sendCapsule(message)
+      markSent()
+      saveDraft('')
+      setText('')
+      setSent(sentCount())
+      setStatus('idle')
+      setWriting(false)
+      setJustSealed(true)
+    } catch {
+      setStatus('error') // de kladversie blijft bewaard
+    }
+  }
+
+  if (!writing) {
+    return (
+      <div className={`capsule-sealed${justSealed ? ' is-new' : ''}`}>
+        <svg className="capsule-envelope" viewBox="0 0 200 140" aria-hidden="true">
+          <rect x="10" y="20" width="180" height="110" rx="8" fill="#fdf3dc" stroke="#d4af37" strokeWidth="3" />
+          <path d="M10 28 L 100 88 L 190 28" fill="none" stroke="#d4af37" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M10 130 L 80 74 M190 130 L 120 74" stroke="#e6d5b0" strokeWidth="2" />
+          <circle cx="100" cy="88" r="20" fill="#b03a2e" />
+          <circle cx="100" cy="88" r="15" fill="none" stroke="#922b21" strokeWidth="2" />
+          <path d="M100 97 C 88 89 90 79 96 79 C 98.5 79 100 81 100 83 C 100 81 101.5 79 104 79 C 110 79 112 89 100 97 Z" fill="#f5b7b1" />
+        </svg>
+        <p className="capsule-sealed-text" role="status">
+          {sealedText || 'Verzegeld! Ik mag het pas op 24 december openen 🔒'}
+        </p>
+        {sent > 1 && <p className="capsule-count">Er zitten nu {sent} berichtjes in de tijdcapsule.</p>}
+        <button className="capsule-more" onClick={() => setWriting(true)}>
+          ✏️ Nog iets toevoegen
+        </button>
+        {justSealed && <Confetti />}
+      </div>
+    )
+  }
+
+  return (
+    <div className="capsule-write">
+      {intro && <p className="capsule-intro">{intro}</p>}
+      <textarea
+        className="capsule-text"
+        value={text}
+        onChange={change}
+        maxLength={5000}
+        rows={6}
+        placeholder="Lieve…"
+        aria-label="Je berichtje voor de tijdcapsule"
+      />
+      <div className="capsule-actions">
+        {sent > 0 && (
+          <button className="capsule-cancel" onClick={() => setWriting(false)} disabled={status === 'sending'}>
+            Annuleer
+          </button>
+        )}
+        <button className="capsule-seal" onClick={seal} disabled={!text.trim() || status === 'sending'}>
+          {status === 'sending' ? 'Even verzegelen…' : 'Verzegel 🔒'}
+        </button>
+      </div>
+      <p className="capsule-status" role="status">
+        {status === 'error' ? 'Oei, versturen lukte niet. Je berichtje is bewaard, probeer het zo opnieuw.' : ''}
+      </p>
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -856,6 +941,7 @@ const RENDERERS = {
   lock: LockDoor,
   answer: AnswerDoor,
   video: VideoDoor,
+  capsule: CapsuleDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {

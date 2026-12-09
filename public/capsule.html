@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Tijdcapsule</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #1b2a41;
+        color: #4a2c1c;
+        font-family: Georgia, 'Times New Roman', serif;
+      }
+      main {
+        width: min(92vw, 560px);
+        margin: 24px 0;
+        padding: 28px 24px;
+        background: #fffaf0;
+        border: 3px solid #d4af37;
+        border-radius: 18px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        text-align: center;
+      }
+      h1 { margin: 0 0 8px; font-size: 1.6rem; }
+      #status { margin: 0 0 18px; }
+      form { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+      input, button { font: inherit; font-size: max(16px, 1rem); padding: 10px 14px; border-radius: 999px; }
+      input { border: 2px solid #d4af37; background: #fff; min-width: 0; flex: 1 1 180px; }
+      button { border: 0; background: #b03a2e; color: #fff; font-weight: bold; cursor: pointer; }
+      #result { margin-top: 18px; }
+      .error { color: #922b21; font-style: italic; }
+      .letter { text-align: left; margin: 16px 0 0; padding: 16px 18px; background: #fff; border-radius: 12px; border: 1px solid #e6d5b0; }
+      .letter p { margin: 0; white-space: pre-wrap; line-height: 1.55; }
+      .letter time { display: block; margin-top: 10px; font-size: 0.85rem; color: #8a6d4f; text-align: right; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tijdcapsule ⏳</h1>
+      <p id="status">Even kijken…</p>
+      <form id="form">
+        <input id="password" type="password" placeholder="Wachtwoord" autocomplete="current-password" aria-label="Wachtwoord" required />
+        <button>Openen 🔓</button>
+      </form>
+      <div id="result" aria-live="polite"></div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const fmt = (iso) =>
+        new Date(iso).toLocaleString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+      const daysUntil = (iso) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86400000))
+      const say = (el, text, cls = '') => { el.textContent = text; el.className = cls }
+
+      // Zonder wachtwoord: alleen dát er iets in zit, niet wát
+      fetch('/api/capsule')
+        .then((r) => r.json())
+        .then(({ count, opensAt, messages }) => {
+          if (!count) return say($('status'), 'Nog leeg… ze heeft nog niets geschreven.')
+          const last = messages[messages.length - 1]
+          const wat = count === 1 ? '1 verzegeld berichtje' : `${count} verzegelde berichtjes`
+          const wanneer = daysUntil(opensAt) > 0 ? `Opent over ${daysUntil(opensAt)} dag${daysUntil(opensAt) === 1 ? '' : 'en'}.` : 'Het mag open! 🎄'
+          say($('status'), `💌 Er zit ${wat} in (laatste: ${fmt(last.at)}). ${wanneer}`)
+        })
+        .catch(() => say($('status'), 'Kon de tijdcapsule niet bereiken.', 'error'))
+
+      $('form').addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const result = $('result')
+        say(result, 'Openen…')
+        try {
+          const res = await fetch('/api/capsule', { headers: { 'x-capsule-password': $('password').value } })
+          const body = await res.json()
+          if (!res.ok) return say(result, body.error || 'Er ging iets mis.', 'error')
+          if (body.locked) return say(result, `Geduld! 🔒 Nog ${daysUntil(body.opensAt)} dag(en) tot 24 december.`, 'error')
+          result.replaceChildren(
+            ...body.messages.map(({ at, message }) => {
+              const div = document.createElement('div')
+              div.className = 'letter'
+              const p = document.createElement('p')
+              p.textContent = message
+              const t = document.createElement('time')
+              t.textContent = fmt(at)
+              div.append(p, t)
+              return div
+            }),
+          )
+          result.className = ''
+        } catch {
+          say(result, 'Kon de tijdcapsule niet bereiken.', 'error')
+        }
+      })
+    </script>
+  </body>
+</html>

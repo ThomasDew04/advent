@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "capsule:backup": "node scripts/capsule-backup.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.12",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
