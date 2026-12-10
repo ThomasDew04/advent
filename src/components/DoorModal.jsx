@@ -8,7 +8,9 @@ function DoorModal({ day, onClose, shoeSet, onSetShoe, shoeOpened, onShoeOpened 
   const content = DAYS[day]
 
   useEffect(() => {
-    closeRef.current?.focus()
+    // Focus op "Sluiten" (handig met het toetsenbord), maar niet ernaartoe scrollen:
+    // een lang kaartje moet bovenaan beginnen
+    closeRef.current?.focus({ preventScroll: true })
   }, [])
 
   // Luikje met inhoud maar zonder titel: geen titel tonen. Luikje zonder inhoud: "Luikje N".
