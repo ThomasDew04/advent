@@ -18,6 +18,8 @@
 //   video – filmpje met tekst: { type: 'video', title, video, alt, caption }
 //           (speelt als een gif: vanzelf, zonder geluid, telkens opnieuw; zet het filmpje in src/videos/,
 //            best eerst verkleind tot een mp4 van ±1 MB)
+//   memory – memoryspel:       { type: 'memory', title, intro, caption, images: [{ image, alt }, …] }
+//           (elke foto komt twee keer voor; vierkante foto's van ±480 px werken het best)
 //   capsule – tijdcapsule:     { type: 'capsule', title, intro, sealedText }
 //           (zij schrijft een berichtje; het wordt versleuteld op Netlify bewaard en is pas vanaf 24 december
 //            leesbaar via de geheime pagina /capsule. Zie netlify/functions/capsule.mjs)
@@ -51,6 +53,12 @@ import ski from '../images/ski-web.jpg'
 import strand from '../images/strand-web.jpg'
 import varenna from '../images/varenna-web.jpg'
 import sint from '../images/sint.jpg'
+import kerst from '../images/kerst-web.jpg'
+import memZee from '../images/memory-zee.jpg'
+import memBenen from '../images/memory-benen.jpg'
+import memDolomieten from '../images/memory-dolomieten.jpg'
+import memMeer from '../images/memory-meer.jpg'
+import memWandel from '../images/memory-wandel.jpg'
 import bebe from '../videos/bebe-web.mp4'
 
 export const DAYS = {
@@ -143,6 +151,19 @@ export const DAYS = {
     hint: 'Nu zie je alles… kijk eens goed naar de boot 😉',
     explanation: 'Juist! Varenna 🇮🇹',
   },
+  12: {
+    type: 'memory',
+    title: 'Memory 🧠',
+    intro: 'Zoek de paren! Draai telkens twee kaartjes om.',
+    caption: 'Alle paren gevonden! Op naar nog veel meer avonturen samen 🏔️❤️',
+    images: [
+      { image: memZee, alt: 'Wij samen aan zee, met een zonnebril in jouw haar' },
+      { image: memBenen, alt: 'Onze benen op een houten bank met de bergen op de achtergrond' },
+      { image: memDolomieten, alt: 'Wij samen voor grote grijze bergtoppen in de Dolomieten' },
+      { image: memMeer, alt: 'Wij samen aan een groenblauw bergmeer met bootjes' },
+      { image: memWandel, alt: 'Wij die over een smal bergpad wandelen tussen de puntige bergtoppen' },
+    ],
+  },
   24: {
     type: 'letter',
     title: 'Voor jou 💌',
@@ -157,5 +178,11 @@ Alvast een vrolijke Kerst en happy happy New Year.
 Morgen nog een "laatste" "wink" bal en dan is missie volbracht!
 
 Je kapoen`,
+  },
+  25: {
+    type: 'photo',
+    image: kerst,
+    alt: 'Wij samen in de zetel naast een versierde kerstboom met rode strikken en lichtjes',
+    caption: 'MERRY CHRISTMASSS!!!!!',
   },
 }

@@ -1299,3 +1299,76 @@
     transition: none;
   }
 }
+
+/* Memory */
+.memory-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center; /* 10 kaartjes: 4 + 4 + 2 in het midden */
+  gap: 8px;
+}
+.memory-card {
+  flex: 0 0 calc((100% - 3 * 8px) / 4);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 600px;
+  -webkit-tap-highlight-color: transparent;
+}
+.memory-card.is-found {
+  cursor: default;
+}
+.memory-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+.memory-card.is-up .memory-inner {
+  transform: rotateY(180deg);
+}
+.memory-back,
+.memory-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+.memory-back {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: repeating-linear-gradient(45deg, #b03a2e 0 8px, #a03227 8px 16px);
+  border: 3px solid #d4af37;
+  box-sizing: border-box;
+}
+.memory-card:hover:not(.is-up) .memory-back {
+  filter: brightness(1.1);
+}
+.memory-front {
+  object-fit: cover;
+  transform: rotateY(180deg);
+  border: 3px solid #fffaf0;
+  box-sizing: border-box;
+}
+.memory-card.is-found .memory-front {
+  border-color: #2fd65a;
+}
+.memory-card:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-inner {
+    transition: none;
+  }
+}

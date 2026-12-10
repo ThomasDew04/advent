@@ -1100,6 +1100,75 @@ function LetterDoor({ intro, text, signature }) {
   )
 }
 
+// Memory: 5 foto's, elk twee keer. Draai er twee om; zijn ze gelijk, dan blijven ze open.
+const MEMORY_FLIP_BACK_MS = 900
+
+function memoryDeck(images) {
+  const cards = images.flatMap((img, pair) => [0, 1].map((k) => ({ id: pair * 2 + k, pair, ...img })))
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[cards[i], cards[j]] = [cards[j], cards[i]]
+  }
+  return cards
+}
+
+function MemoryDoor({ intro, images, caption }) {
+  const [cards] = useState(() => memoryDeck(images))
+  const [up, setUp] = useState([]) // de (max. 2) kaartjes die nu omgedraaid liggen
+  const [found, setFound] = useState(() => new Set()) // gevonden paren
+  const [turns, setTurns] = useState(0)
+  const done = found.size === images.length
+
+  // Twee verschillende kaartjes open: na even kijken terug omdraaien
+  useEffect(() => {
+    if (up.length !== 2) return
+    const t = setTimeout(() => setUp([]), MEMORY_FLIP_BACK_MS)
+    return () => clearTimeout(t)
+  }, [up])
+
+  const flip = (i) => {
+    if (up.length === 2 || up.includes(i) || found.has(cards[i].pair)) return
+    if (up.length === 0) return setUp([i])
+    setTurns((t) => t + 1)
+    if (cards[up[0]].pair === cards[i].pair) {
+      setFound((f) => new Set(f).add(cards[i].pair))
+      setUp([])
+    } else {
+      setUp([up[0], i])
+    }
+  }
+
+  return (
+    <div className="memory-door">
+      {intro && <p className="door-quiz-question">{intro}</p>}
+      <div className="memory-grid">
+        {cards.map((card, i) => {
+          const isFound = found.has(card.pair)
+          const isUp = isFound || up.includes(i)
+          return (
+            <button
+              key={card.id}
+              className={`memory-card${isUp ? ' is-up' : ''}${isFound ? ' is-found' : ''}`}
+              onClick={() => flip(i)}
+              aria-label={isUp ? card.alt : `Kaartje ${i + 1}, nog niet omgedraaid`}
+              aria-pressed={isUp}
+            >
+              <span className="memory-inner" aria-hidden="true">
+                <span className="memory-back">🎄</span>
+                <img className="memory-front" src={card.image} alt="" draggable="false" />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <p className="door-quiz-feedback" role="status">
+        {done ? `${caption} (in ${turns} beurten)` : turns > 0 ? `${turns} ${turns === 1 ? 'beurt' : 'beurten'}` : ''}
+      </p>
+      {done && <Confetti />}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -1113,6 +1182,7 @@ const RENDERERS = {
   letter: LetterDoor,
   zoom: ZoomDoor,
   capsule: CapsuleDoor,
+  memory: MemoryDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
