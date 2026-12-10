@@ -24,6 +24,10 @@
 //   letter – brief in de tijdcapsule: { type: 'letter', title, intro, text, signature }
 //           (eerst een dichte tijdcapsule met intro erboven; tik = dop eraf en de opgerolde brief schuift eruit,
 //            tik op de brief = lintje eraf en hij gaat open. Enters in text blijven behouden. Al eens gelezen: meteen de brief)
+//   zoom  – waar was dit?:     { type: 'zoom', title, question, image, alt, answers: [...], focus, zooms, explanation, hint }
+//           (de foto begint ingezoomd op focus = [% van links, % van boven] en zoomt bij elk fout antwoord verder uit;
+//            zooms = de vergrotingen, standaard [5, 3.6, 2.6, 1.9, 1.4] → na 5 foute pogingen de volle foto + hint;
+//            antwoorden zoals bij answer. Gebruik een liggende foto, ±2400 px breed zodat hij scherp blijft)
 //   answer – typvraag:         { type: 'answer', title, question, answers: [...], explanation, hint }
 //           (ze typt het antwoord; hoofdletters, leestekens en een kleine typfout tellen niet mee;
 //            answers = alle antwoorden die goed zijn; hint verschijnt na 3 foute pogingen, zonder hint geen tip)
@@ -45,6 +49,7 @@ import auwch from '../images/auwch.jpg'
 import schuif from '../images/schuif-web.jpg'
 import ski from '../images/ski-web.jpg'
 import strand from '../images/strand-web.jpg'
+import varenna from '../images/varenna-web.jpg'
 import sint from '../images/sint.jpg'
 import bebe from '../videos/bebe-web.mp4'
 
@@ -126,6 +131,17 @@ export const DAYS = {
     type: 'capsule',
     title: 'Tijdcapsule ⏳',
     intro: 'Schrijf een berichtje voor mij. Ik mag het pas op 24 december lezen 🔒 En die dag zit er in bal 24 ook iets van mij voor jou 🎁',
+  },
+  11: {
+    type: 'zoom',
+    title: 'Waar was dit? 🔍',
+    question: 'Ik zoom in op een foto van ons. Weet jij waar hij genomen is?',
+    image: varenna,
+    alt: 'Wij samen voor een boot met "Varenna" erop, met de kleurrijke huisjes van Varenna erachter',
+    answers: ['Varenna'],
+    focus: [12, 16],
+    hint: 'Nu zie je alles… kijk eens goed naar de boot 😉',
+    explanation: 'Juist! Varenna 🇮🇹',
   },
   24: {
     type: 'letter',

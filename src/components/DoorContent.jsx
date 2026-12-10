@@ -847,6 +847,78 @@ function AnswerDoor({ question, answers, explanation, hint, hintAfter = 3 }) {
   )
 }
 
+// Waar was dit?: de foto begint sterk ingezoomd op één plek (focus, in % van links/boven) en zoomt bij elk
+// fout antwoord wat verder uit. Na zooms.length foute pogingen zie je de volle foto; juist = volle foto + confetti.
+const ZOOMS = [5, 3.6, 2.6, 1.9, 1.4]
+
+function ZoomDoor({ question, image, alt, answers, focus = [27, 28], zooms = ZOOMS, explanation, hint }) {
+  const [value, setValue] = useState('')
+  const [tries, setTries] = useState(0)
+  const [solved, setSolved] = useState(false)
+  const [shake, setShake] = useState(0)
+
+  const full = solved || tries >= zooms.length
+  const scale = full ? 1 : zooms[tries]
+
+  const check = (e) => {
+    e.preventDefault()
+    if (solved || !value.trim()) return
+    if (isRightAnswer(value, answers)) setSolved(true)
+    else {
+      setTries((n) => n + 1)
+      setShake((n) => n + 1)
+      setValue('')
+    }
+  }
+
+  const feedback = solved
+    ? explanation || 'Juist!'
+    : tries === 0
+      ? ''
+      : tries >= zooms.length
+        ? hint || 'Nu zie je alles… kijk eens goed 😉'
+        : `Nee… ik zoom wat verder uit 🔍 (nog ${zooms.length - tries} keer)`
+
+  return (
+    <div className="zoom-door">
+      <p className="door-quiz-question">{question}</p>
+      <figure className={`zoom-frame${full ? ' is-full' : ''}`}>
+        <img
+          src={image}
+          alt={full ? alt : 'Een sterk ingezoomd stukje van een foto'}
+          draggable="false"
+          style={{ transformOrigin: `${focus[0]}% ${focus[1]}%`, transform: `scale(${scale})` }}
+        />
+      </figure>
+      <form className="answer-form" onSubmit={check}>
+        <input
+          key={shake}
+          className={`answer-input${solved ? ' is-correct' : shake ? ' is-wrong' : ''}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={solved}
+          placeholder="Typ de plek…"
+          aria-label="Waar was dit?"
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck="false"
+          enterKeyHint="send"
+        />
+        {!solved && (
+          <button className="answer-submit" type="submit" disabled={!value.trim()}>
+            Controleer
+          </button>
+        )}
+      </form>
+      <p className="door-quiz-feedback" role="status">
+        {feedback}
+      </p>
+      {solved && <Confetti />}
+    </div>
+  )
+}
+
 // Tijdcapsule: zij schrijft een berichtje dat versleuteld op Netlify bewaard wordt en pas op 24 december open mag.
 function CapsuleDoor({ intro, sealedText }) {
   const [text, setText] = useState(() => getDraft())
@@ -1039,6 +1111,7 @@ const RENDERERS = {
   answer: AnswerDoor,
   video: VideoDoor,
   letter: LetterDoor,
+  zoom: ZoomDoor,
   capsule: CapsuleDoor,
 }
 

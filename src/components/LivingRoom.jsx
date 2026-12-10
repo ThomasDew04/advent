@@ -70,13 +70,14 @@ const WALL_LIGHTS = WALL_GARLAND.flatMap((seg, s) =>
   }),
 )
 
-// Cadeautjes: eerst de achterste rij, dan de voorste. tilt = graden scheef, open = al uitgepakt.
+// Cadeautjes: eerst de achterste rij, dan de voorste. tilt = graden scheef, open = al uitgepakt
+// (lid: 'right' legt het deksel rechts van de doos i.p.v. links).
 // De strikken blijven onder de onderste rij kerstballen (onderkant y ≈ 575).
 const PRESENTS = [
   // achteraan
   { x: 1112, y: 600, w: 84, h: 58, box: '#b03a2e', ribbon: '#f4d03f', tilt: -4 },
   { x: 1262, y: 597, w: 72, h: 66, box: '#8e44ad', ribbon: '#f4d03f', tilt: 0 },
-  { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4 },
+  { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4, open: true, lid: 'right' },
   // vooraan
   { x: 1196, y: 636, w: 56, h: 40, box: '#1e8449', ribbon: '#fdfefe', tilt: 3, open: true },
   { x: 1338, y: 640, w: 62, h: 42, box: '#d4ac0d', ribbon: '#922b21', tilt: -7 },
@@ -93,7 +94,7 @@ const shade = (hex, amount) => {
 }
 
 // Een uitgepakt cadeautje: deksel met strik ernaast op de grond, losgeknipt lint en zijdepapier uit de doos
-function OpenPresent({ x, y, w, h, box, ribbon, tilt, dx, dy, pts }) {
+function OpenPresent({ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }) {
   const L = w + 6 // deksel iets groter dan de doos
   const rim = 9
   const floor = y + h
@@ -116,8 +117,8 @@ function OpenPresent({ x, y, w, h, box, ribbon, tilt, dx, dy, pts }) {
       <path d={`M${x + w + 4} ${floor + 2} q 10 -8 16 0 t 14 2`} fill="none" stroke={ribbon} strokeWidth="5" strokeLinecap="round" />
       <path d={`M${x + w - 18} ${floor + 9} q 8 6 16 0 t 18 -1`} fill="none" stroke={shade(ribbon, -0.12)} strokeWidth="5" strokeLinecap="round" />
 
-      {/* Deksel met lint en strik, schuin op de grond links van de doos */}
-      <g transform={`translate(${x - L + 8} ${floor + 4}) rotate(-12)`}>
+      {/* Deksel met lint en strik, schuin op de grond links (of rechts) van de doos */}
+      <g transform={lid === 'right' ? `translate(${x + w + dx + 2} ${floor - 4}) rotate(10)` : `translate(${x - L + 8} ${floor + 4}) rotate(-12)`}>
         <polygon points={pts([L, -rim], [L + dx, -rim + dy], [L + dx, dy], [L, 0])} fill={shade(box, -0.35)} />
         <polygon points={pts([0, -rim], [dx, -rim + dy], [L + dx, -rim + dy], [L, -rim])} fill={shade(box, 0.25)} />
         <rect x="0" y={-rim} width={L} height={rim} fill={box} />
@@ -132,14 +133,14 @@ function OpenPresent({ x, y, w, h, box, ribbon, tilt, dx, dy, pts }) {
   )
 }
 
-function Present({ x, y, w, h, box, ribbon, tilt, open }) {
+function Present({ x, y, w, h, box, ribbon, tilt, open, lid }) {
   const dx = Math.min(w * 0.28, 22)
   const dy = -dx * 0.65
   const midX = x + w / 2
   const midY = y + h / 2
   const pts = (...p) => p.map(([px, py]) => `${px},${py}`).join(' ')
 
-  if (open) return <OpenPresent {...{ x, y, w, h, box, ribbon, tilt, dx, dy, pts }} />
+  if (open) return <OpenPresent {...{ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }} />
 
   return (
     <g transform={`rotate(${tilt} ${midX} ${y + h})`}>
