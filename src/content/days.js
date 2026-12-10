@@ -1,6 +1,7 @@
 // Inhoud van de luikjes. Elk luikje heeft een type:
 //
 //   text  – een boodschap:      { type: 'text', title, text }
+//           (enters en witregels in de tekst blijven behouden; gebruik `backticks` voor tekst over meerdere regels)
 //   photo – foto met tekst:     { type: 'photo', title, image, alt, caption }
 //           (zet de foto in src/images/, importeer hem bovenaan dit bestand en gebruik bv. image: clownie;
 //            zonder image wordt een placeholder getoond)
@@ -20,6 +21,9 @@
 //   capsule – tijdcapsule:     { type: 'capsule', title, intro, sealedText }
 //           (zij schrijft een berichtje; het wordt versleuteld op Netlify bewaard en is pas vanaf 24 december
 //            leesbaar via de geheime pagina /capsule. Zie netlify/functions/capsule.mjs)
+//   letter – brief in de tijdcapsule: { type: 'letter', title, intro, text, signature }
+//           (eerst een dichte tijdcapsule met intro erboven; tik = dop eraf en de opgerolde brief schuift eruit,
+//            tik op de brief = lintje eraf en hij gaat open. Enters in text blijven behouden. Al eens gelezen: meteen de brief)
 //   answer – typvraag:         { type: 'answer', title, question, answers: [...], explanation, hint }
 //           (ze typt het antwoord; hoofdletters, leestekens en een kleine typfout tellen niet mee;
 //            answers = alle antwoorden die goed zijn; hint verschijnt na 3 foute pogingen, zonder hint geen tip)
@@ -122,5 +126,20 @@ export const DAYS = {
     type: 'capsule',
     title: 'Tijdcapsule ⏳',
     intro: 'Schrijf een berichtje voor mij. Ik mag het pas op 24 december lezen 🔒 En die dag zit er in bal 24 ook iets van mij voor jou 🎁',
+  },
+  24: {
+    type: 'letter',
+    title: 'Voor jou 💌',
+    intro: 'Weet je nog, de tijdcapsule van 10 december? 💭',
+    text: `Dag kleine tijger,
+moment van schrijven is 10/12, 11u38.
+
+Ik hoop dat je de afgelopen maand genoten hebt van een dagelijkse verrassing, en ik hoop even zeer dat ik geen bal vergeten maken heb...
+Alles is met veel plezier en veel overtuiging in elkaar gestoken geweest zodat jij elke dag mooi kon inzetten. Ik zie je heel heel graag en geniet van elk moment in jouw bijzijn. Er is dan ook uiteraard niks dat ik aan jou zou veranderen! Of toch.. zo goed als niks. Dit is het punt waarop jij dan zegt dat ik pech heb en ik je maar moet nemen zoals je bent haha. En dat doe ik ook, want mijn liefje is de total package.
+
+Alvast een vrolijke Kerst en happy happy New Year.
+Morgen nog een "laatste" "wink" bal en dan is missie volbracht!
+
+Je kapoen`,
   },
 }

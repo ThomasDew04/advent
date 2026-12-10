@@ -5,10 +5,12 @@
 
 const DRAFT_KEY = 'advent-capsule-draft'
 const SENT_KEY = 'advent-capsule-sent'
+const LETTER_KEY = 'advent-letter-read' // brief uit de tijdcapsule (luikje 24) al eens opengemaakt
 
 if (new URLSearchParams(window.location.search).has('reset')) {
   localStorage.removeItem(DRAFT_KEY)
   localStorage.removeItem(SENT_KEY)
+  localStorage.removeItem(LETTER_KEY)
 }
 
 export const getDraft = () => localStorage.getItem(DRAFT_KEY) ?? ''
@@ -16,6 +18,9 @@ export const saveDraft = (text) => (text ? localStorage.setItem(DRAFT_KEY, text)
 
 export const sentCount = () => Number(localStorage.getItem(SENT_KEY)) || 0
 export const markSent = () => localStorage.setItem(SENT_KEY, String(sentCount() + 1))
+
+export const isLetterRead = () => localStorage.getItem(LETTER_KEY) === '1'
+export const markLetterRead = () => localStorage.setItem(LETTER_KEY, '1')
 
 export async function sendCapsule(message) {
   const res = await fetch('/api/capsule', {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
 import { reducedMotion } from '../utils/framing.js'
-import { getDraft, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
+import { getDraft, isLetterRead, markLetterRead, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
 function TextDoor({ text }) {
   return <p className="door-text">{text}</p>
@@ -931,6 +931,103 @@ function CapsuleDoor({ intro, sealedText }) {
   )
 }
 
+// Brief in de tijdcapsule (luikje 24): eerst de dichte capsule met een vraag erboven,
+// tik = dop eraf en de opgerolde brief schuift eruit, tik op de brief = lintje eraf en hij gaat open.
+// Al eens gelezen: meteen de brief.
+const LETTER_OPEN_MS = 2100 // dop eraf draaien + brief schuift eruit
+const LETTER_UNFOLD_MS = 550 // lintje springt eraf
+
+function LetterDoor({ intro, text, signature }) {
+  const [alreadyRead] = useState(() => isLetterRead())
+  const [phase, setPhase] = useState(alreadyRead ? 'read' : 'closed') // closed -> opening -> scroll -> unfolding -> read
+
+  useEffect(() => {
+    if (phase !== 'opening' && phase !== 'unfolding') return
+    const next = phase === 'opening' ? 'scroll' : 'read'
+    const t = setTimeout(() => {
+      setPhase(next)
+      if (next === 'read') markLetterRead()
+    }, reducedMotion() ? 0 : phase === 'opening' ? LETTER_OPEN_MS : LETTER_UNFOLD_MS)
+    return () => clearTimeout(t)
+  }, [phase])
+
+  if (phase === 'read') {
+    return (
+      <div className="letter-door is-read">
+        <div className="letter-paper">
+          <p className="letter-text">{text}</p>
+          {signature && <p className="letter-signature">{signature}</p>}
+        </div>
+        {!alreadyRead && <Confetti />}
+      </div>
+    )
+  }
+
+  const click = () => {
+    if (phase === 'closed') setPhase('opening')
+    else if (phase === 'scroll') setPhase('unfolding')
+  }
+  const label = phase === 'closed' ? 'Open de tijdcapsule' : 'Open de brief'
+
+  return (
+    <div className={`letter-door is-${phase}`}>
+      <p className="letter-intro">{intro || 'Weet je nog, de tijdcapsule van 10 december? 💭'}</p>
+      <button className="letter-stage" onClick={click} disabled={phase === 'opening' || phase === 'unfolding'} aria-label={label}>
+        <svg viewBox="0 0 340 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="tc-steel" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#6b7684" />
+              <stop offset="0.25" stopColor="#e4eaf0" />
+              <stop offset="0.5" stopColor="#a9b4c0" />
+              <stop offset="1" stopColor="#4b5561" />
+            </linearGradient>
+            <linearGradient id="tc-brass" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#7a5c18" />
+              <stop offset="0.25" stopColor="#f6e39a" />
+              <stop offset="0.55" stopColor="#c9a23a" />
+              <stop offset="1" stopColor="#6e5214" />
+            </linearGradient>
+          </defs>
+          {/* de opgerolde brief: zit eerst verstopt in de capsule en schuift er dan uit */}
+          <g className="tc-scroll">
+            <g className="tc-scroll-float">
+              <rect x="100" y="125" width="120" height="30" fill="#fdf3dc" stroke="#d4af37" strokeWidth="2" />
+              <ellipse cx="100" cy="140" rx="6" ry="15" fill="#f3e2b8" stroke="#d4af37" strokeWidth="2" />
+              <ellipse cx="220" cy="140" rx="6" ry="15" fill="#f3e2b8" stroke="#d4af37" strokeWidth="2" />
+              <g className="tc-ribbon">
+                <rect x="155" y="123" width="10" height="34" fill="#b03a2e" />
+                <path d="M160 123 L 146 112 L 150 124 Z M160 123 L 174 112 L 170 124 Z" fill="#c0392b" />
+              </g>
+            </g>
+          </g>
+          {/* de capsule: liggende stalen cilinder, links bol, rechts de dop */}
+          <g className="tc-body">
+            <path d="M100 100 H236 V180 H100 A40 40 0 0 1 100 100 Z" fill="url(#tc-steel)" />
+            <rect x="78" y="108" width="150" height="6" rx="3" fill="#fff" opacity="0.35" />
+            <rect x="112" y="100" width="9" height="80" fill="url(#tc-brass)" />
+            <rect x="186" y="100" width="9" height="80" fill="url(#tc-brass)" />
+            {[112, 186].flatMap((x) =>
+              [110, 140, 170].map((y) => <circle key={`${x}-${y}`} cx={x + 4.5} cy={y} r="2.2" fill="#5a430f" />),
+            )}
+            <rect x="130" y="127" width="48" height="26" rx="4" fill="#fdf3dc" stroke="#5a430f" strokeWidth="2" />
+            <text x="154" y="145" textAnchor="middle" fontSize="13" fontWeight="700" fill="#5a430f" fontFamily="Georgia, serif">
+              10/12
+            </text>
+            <ellipse cx="236" cy="140" rx="7" ry="38" fill="#2b2f36" />
+          </g>
+          <g className="tc-cap">
+            <rect x="228" y="93" width="52" height="94" rx="14" fill="url(#tc-steel)" />
+            <rect x="228" y="93" width="9" height="94" fill="url(#tc-brass)" />
+            {[246, 255, 264, 272].map((x) => (
+              <line key={x} x1={x} x2={x} y1="98" y2="182" stroke="rgba(0,0,0,0.22)" strokeWidth="2" />
+            ))}
+          </g>
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -941,6 +1038,7 @@ const RENDERERS = {
   lock: LockDoor,
   answer: AnswerDoor,
   video: VideoDoor,
+  letter: LetterDoor,
   capsule: CapsuleDoor,
 }
 

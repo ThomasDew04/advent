@@ -56,6 +56,8 @@
 
 .door-text {
   margin: 0;
+  white-space: pre-line; /* enters en witregels uit de tekst behouden (bv. de brief van bal 24) */
+  text-align: left;
 }
 
 /* Foto */
@@ -1145,5 +1147,128 @@
 @media (prefers-reduced-motion: reduce) {
   .capsule-sealed.is-new .capsule-envelope {
     animation: none;
+  }
+}
+
+/* Brief in de tijdcapsule (luikje 24) */
+.letter-intro {
+  margin: 0 0 6px;
+  font-style: italic;
+}
+.letter-stage {
+  display: block;
+  width: min(92%, 340px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.letter-stage:disabled {
+  cursor: default;
+}
+.letter-stage svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.letter-stage:focus-visible {
+  outline: 3px solid rgba(212, 175, 55, 0.6);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+.letter-door .tc-cap,
+.letter-door .tc-scroll,
+.letter-door .tc-ribbon {
+  transform-box: fill-box;
+}
+/* dicht: de dop wiebelt af en toe, alsof hij los wil */
+.letter-door.is-closed .tc-cap {
+  transform-origin: 50% 50%;
+  animation: tc-jiggle 2.6s ease-in-out infinite;
+}
+@keyframes tc-jiggle {
+  0%, 72%, 100% { transform: rotate(0); }
+  78% { transform: rotate(-5deg); }
+  84% { transform: rotate(5deg); }
+  90% { transform: rotate(-3deg); }
+}
+/* open: dop draait los en valt eraf, de brief schuift eruit en zweeft boven de capsule */
+.letter-door:not(.is-closed) .tc-cap {
+  transform-origin: 50% 50%;
+  animation: tc-cap-off 1.1s ease-in forwards;
+}
+@keyframes tc-cap-off {
+  0% { transform: none; opacity: 1; }
+  12% { transform: rotate(-12deg); }
+  24% { transform: rotate(10deg); }
+  36% { transform: rotate(-14deg); }
+  48% { transform: translateX(14px) rotate(8deg); opacity: 1; }
+  100% { transform: translate(90px, 70px) rotate(70deg); opacity: 0; }
+}
+.letter-door:not(.is-closed) .tc-scroll {
+  animation: tc-scroll-out 1.3s cubic-bezier(0.3, 0.7, 0.3, 1) 0.65s both;
+}
+@keyframes tc-scroll-out {
+  0% { transform: translate(0, 0); }
+  45% { transform: translate(130px, 0); }
+  70% { transform: translate(130px, -92px) rotate(-4deg); }
+  100% { transform: translate(10px, -92px); }
+}
+.letter-door.is-scroll .tc-scroll-float {
+  animation: tc-float 1.8s ease-in-out infinite;
+}
+@keyframes tc-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-5px) rotate(-1.5deg); }
+}
+/* tik op de brief: lintje springt eraf */
+.letter-door.is-unfolding .tc-ribbon {
+  transform-origin: 50% 50%;
+  animation: tc-ribbon-off 0.5s ease-in forwards;
+}
+@keyframes tc-ribbon-off {
+  to { transform: translate(18px, 40px) rotate(60deg); opacity: 0; }
+}
+/* de brief zelf */
+.letter-paper {
+  text-align: left;
+  padding: 18px 18px 16px;
+  background: #fffdf6;
+  border: 1px solid #e6d5b0;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  transform-origin: 50% 0;
+  animation: letter-unfold 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.letter-text {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.letter-signature {
+  margin: 12px 0 0;
+  text-align: right;
+  font-style: italic;
+}
+@keyframes letter-unfold {
+  from { transform: scaleY(0.15) translateY(-20px); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-door .tc-cap,
+  .letter-door .tc-scroll,
+  .letter-door .tc-scroll-float,
+  .letter-door .tc-ribbon,
+  .letter-paper {
+    animation: none !important;
+  }
+  .letter-door:not(.is-closed) .tc-cap {
+    opacity: 0;
+  }
+  .letter-door:not(.is-closed) .tc-scroll {
+    transform: translate(10px, -92px);
   }
 }
