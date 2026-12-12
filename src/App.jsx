@@ -39,12 +39,12 @@ function App() {
     let active = true
     const start = () => music.unlock().then(() => active && sound.play())
     start()
-    window.addEventListener('pointerdown', start)
-    window.addEventListener('keydown', start)
+    // iPhone telt pas het loslaten van een tik (touchend/click) als toestemming voor geluid, niet het neerdrukken
+    const events = ['pointerdown', 'touchend', 'click', 'keydown']
+    events.forEach((e) => window.addEventListener(e, start))
     return () => {
       active = false
-      window.removeEventListener('pointerdown', start)
-      window.removeEventListener('keydown', start)
+      events.forEach((e) => window.removeEventListener(e, start))
     }
   }, [sound])
 

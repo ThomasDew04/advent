@@ -18,6 +18,8 @@
 //   video – filmpje met tekst: { type: 'video', title, video, alt, caption }
 //           (speelt als een gif: vanzelf, zonder geluid, telkens opnieuw; zet het filmpje in src/videos/,
 //            best eerst verkleind tot een mp4 van ±1 MB)
+//   guess – raad het getal:    { type: 'guess', title, question, since: 'JJJJ-MM-DD', caption, wrong }
+//           (het juiste getal = aantal dagen sinds `since`, berekend op de dag zelf; in caption: {n}, {weeks}, {hours})
 //   memory – memoryspel:       { type: 'memory', title, intro, caption, images: [{ image, alt }, …] }
 //           (elke foto komt twee keer voor; vierkante foto's van ±480 px werken het best)
 //   capsule – tijdcapsule:     { type: 'capsule', title, intro, sealedText }
@@ -61,6 +63,13 @@ import memMeer from '../images/memory-meer.jpg'
 import memWandel from '../images/memory-wandel.jpg'
 import bebe from '../videos/bebe-web.mp4'
 
+// Foto die even verschijnt bij een fout antwoord (bal 3 en 13)
+const slaperig = {
+  image: auwch,
+  alt: 'Een meisje met een bril kijkt slaperig naar een croissant aan de ontbijttafel',
+  caption: 'Nog niet goed wakker zeker?',
+}
+
 export const DAYS = {
   1: {
     type: 'photo',
@@ -82,11 +91,7 @@ export const DAYS = {
     options: ['30 september 2023', '7 oktober 2023', '14 oktober 2023', '4 november 2023'],
     answer: 1,
     explanation: 'Juist! Op 7 oktober 2023 zagen we elkaar voor de allereerste keer.',
-    wrong: {
-      image: auwch,
-      alt: 'Een meisje met een bril kijkt slaperig naar een croissant aan de ontbijttafel',
-      caption: 'Nog niet goed wakker zeker?',
-    },
+    wrong: slaperig,
   },
   4: {
     type: 'puzzle',
@@ -163,6 +168,14 @@ export const DAYS = {
       { image: memMeer, alt: 'Wij samen aan een groenblauw bergmeer met bootjes' },
       { image: memWandel, alt: 'Wij die over een smal bergpad wandelen tussen de puntige bergtoppen' },
     ],
+  },
+  13: {
+    type: 'guess',
+    title: 'Raad het getal 🔢',
+    question: 'Hoeveel dagen zijn wij vandaag samen?',
+    since: '2024-08-16',
+    caption: 'Juist! Vandaag al {n} dagen samen ❤️ Dat is {weeks} weken, of {hours} uur.',
+    wrong: slaperig,
   },
   24: {
     type: 'letter',

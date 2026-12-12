@@ -157,6 +157,13 @@ let loopStart = 0
 function setup() {
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return null
+  // iPhone: zonder dit zwijgt alle Web Audio zodra de gsm op stil staat (stille modus).
+  // 'playback' = gedraagt zich als muziek/video: speelt ook in stille modus.
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'
+  } catch {
+    // oudere browsers: geen audioSession, niets aan te doen
+  }
   ctx = new AudioCtx()
   master = ctx.createGain()
   master.gain.value = 0

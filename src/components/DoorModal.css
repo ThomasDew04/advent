@@ -1372,3 +1372,46 @@
     transition: none;
   }
 }
+
+/* Raad het getal */
+.guess-thermo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+}
+.guess-thermo {
+  flex: 1;
+  height: 12px;
+  border-radius: 999px;
+  background: #e8e0d0;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.guess-thermo-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.5s ease, background 0.5s ease;
+}
+.guess-history {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.guess-history li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff1c9;
+  font-size: 0.9rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guess-thermo-fill {
+    transition: none;
+  }
+}

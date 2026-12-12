@@ -1169,6 +1169,112 @@ function MemoryDoor({ intro, images, caption }) {
   )
 }
 
+// Raad het getal: hoeveel dagen sinds `since` (JJJJ-MM-DD)? Na elke gok: meer/minder + een thermometer
+// die opwarmt naarmate ze dichterbij komt, en optioneel een foto die even verschijnt bij een foute gok (wrong).
+// In caption kan je {n} (dagen), {weeks} en {hours} gebruiken.
+function daysSince(since, now = new Date()) {
+  const [y, m, d] = since.split('-').map(Number)
+  const start = Date.UTC(y, m - 1, d)
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((today - start) / 86400000)
+}
+
+function heat(diff) {
+  if (diff <= 10) return '🔥 Gloeiend heet!'
+  if (diff <= 50) return '♨️ Warm…'
+  if (diff <= 150) return '🙂 Lauw'
+  if (diff <= 400) return '🌬️ Fris'
+  return '🥶 IJskoud!'
+}
+
+function GuessDoor({ question, since, caption, wrong }) {
+  const [answer] = useState(() => daysSince(since))
+  const [value, setValue] = useState('')
+  const [guesses, setGuesses] = useState([])
+  const [shake, setShake] = useState(0)
+  const [oops, setOops] = useState(0)
+  const last = guesses.at(-1)
+  const solved = last === answer
+
+  const check = (e) => {
+    e.preventDefault()
+    const n = Number(value)
+    if (solved || value === '' || !Number.isFinite(n)) return
+    setGuesses((g) => [...g, Math.round(n)])
+    setValue('')
+    if (Math.round(n) !== answer) {
+      setShake((k) => k + 1)
+      if (wrong?.image) setOops((k) => k + 1)
+    }
+  }
+
+  // 0 = ijskoud, 1 = raak (logaritmisch, zodat het ook bij de laatste stapjes nog zichtbaar opwarmt)
+  const closeness = solved
+    ? 1
+    : last === undefined
+      ? 0
+      : Math.max(0, 1 - Math.log10(1 + Math.abs(last - answer)) / Math.log10(1 + answer))
+  const text = (caption || 'Juist! {n} dagen ❤️')
+    .replaceAll('{n}', answer)
+    .replaceAll('{weeks}', Math.floor(answer / 7))
+    .replaceAll('{hours}', (answer * 24).toLocaleString('nl-BE'))
+
+  return (
+    <div className="guess-door">
+      <p className="door-quiz-question">{question}</p>
+      <div className="guess-thermo-row" aria-hidden="true">
+        <span>🥶</span>
+        <div className="guess-thermo">
+          <span
+            className="guess-thermo-fill"
+            style={{ width: `${Math.max(4, closeness * 100)}%`, background: `hsl(${220 - closeness * 220} 80% 52%)` }}
+          />
+        </div>
+        <span>🔥</span>
+      </div>
+      <form className="answer-form" onSubmit={check}>
+        <input
+          key={shake}
+          className={`answer-input${solved ? ' is-correct' : shake ? ' is-wrong' : ''}`}
+          value={solved ? String(last) : value}
+          onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 5))}
+          disabled={solved}
+          inputMode="numeric"
+          pattern="[0-9]*"
+          placeholder="Aantal dagen…"
+          aria-label="Je gok: aantal dagen"
+          autoComplete="off"
+          enterKeyHint="send"
+          autoFocus={shake > 0}
+        />
+        {!solved && (
+          <button className="answer-submit" type="submit" disabled={value === ''}>
+            Raad
+          </button>
+        )}
+      </form>
+      <p className="door-quiz-feedback" role="status">
+        {solved
+          ? text
+          : last === undefined
+            ? ''
+            : `${last < answer ? 'Meer! ⬆️' : 'Minder! ⬇️'}  ${heat(Math.abs(last - answer))}`}
+      </p>
+      {guesses.length > 1 && (
+        <ol className="guess-history" aria-label="Je vorige gokken">
+          {guesses.slice(0, solved ? -1 : undefined).map((g, i) => (
+            <li key={i}>
+              {g} {g < answer ? '⬆️' : '⬇️'}
+            </li>
+          ))}
+        </ol>
+      )}
+      {oops > 0 && <WrongPopup key={oops} {...wrong} onClose={() => setOops(0)} />}
+      {solved && <Confetti />}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -1183,6 +1289,7 @@ const RENDERERS = {
   zoom: ZoomDoor,
   capsule: CapsuleDoor,
   memory: MemoryDoor,
+  guess: GuessDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
