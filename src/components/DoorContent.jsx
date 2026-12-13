@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
-import { reducedMotion } from '../utils/framing.js'
+import { isTouch, reducedMotion } from '../utils/framing.js'
 import { getDraft, isLetterRead, markLetterRead, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
 function TextDoor({ text }) {
@@ -1275,6 +1275,391 @@ function GuessDoor({ question, since, caption, wrong }) {
   )
 }
 
+// Doolhof: sleep het sterretje met je vinger door een besneeuwd haagdoolhof naar het cadeautje.
+// Achter de ster gaat een snoer kerstlichtjes branden (keer je terug, dan gaan ze weer uit), onderweg liggen
+// drie hartjes. Bij het cadeautje springt het deksel eraf en verschijnt het briefje (caption), optioneel met foto.
+// Het doolhof wordt berekend uit `seed`, zodat het elke keer hetzelfde is; `length` = [min, max] vakjes van
+// het oplossingspad (7×7 met 19–25 vakjes ≈ 20 seconden); `branching` = hoeveel splitsingen (0 = bijna geen).
+const MAZE_C = 40 // één vakje in SVG-eenheden
+const MAZE_PAD = 8
+const MAZE_LIGHTS = ['#ff4d4d', '#ffd84d', '#4dd2ff', '#7dff6b', '#ff7de9']
+
+function mazeRandom(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// Gangen graven ('growing tree'): elk vakje is bereikbaar en er is precies één weg tussen twee vakjes.
+// branching = 0: altijd verder vanaf het nieuwste vakje → lange kronkelgangen met weinig splitsingen.
+// Hoger (bv. 0.25): soms verder vanaf een willekeurig ouder vakje → veel meer zijpaden en dus keuzes onderweg.
+function carveMaze(size, seed, branching) {
+  const rand = mazeRandom(seed)
+  const links = Array.from({ length: size * size }, () => new Set())
+  const seen = new Set([0])
+  const active = [0]
+  while (active.length) {
+    const k = branching > 0 && rand() < branching ? Math.floor(rand() * active.length) : active.length - 1
+    const cur = active[k]
+    const r = Math.floor(cur / size)
+    const c = cur % size
+    const fresh = [
+      r > 0 && cur - size,
+      r < size - 1 && cur + size,
+      c > 0 && cur - 1,
+      c < size - 1 && cur + 1,
+    ].filter((n) => n !== false && !seen.has(n))
+    if (!fresh.length) {
+      active.splice(k, 1)
+      continue
+    }
+    const next = fresh[Math.floor(rand() * fresh.length)]
+    links[cur].add(next)
+    links[next].add(cur)
+    seen.add(next)
+    active.push(next)
+  }
+  return links
+}
+
+function mazePath(links, from, to) {
+  const prev = new Map([[from, -1]])
+  const queue = [from]
+  while (queue.length) {
+    const cur = queue.shift()
+    if (cur === to) break
+    for (const n of links[cur]) {
+      if (!prev.has(n)) {
+        prev.set(n, cur)
+        queue.push(n)
+      }
+    }
+  }
+  const path = []
+  for (let c = to; c !== -1; c = prev.get(c)) path.unshift(c)
+  return path
+}
+
+// Hoe diep gaat de zijtak die bij `start` begint (zonder terug te gaan naar `from`), en welk vakje ligt het diepst?
+function mazeBranch(links, start, from) {
+  let best = { depth: 0, cell: start }
+  const stack = [[start, from, 1]]
+  while (stack.length) {
+    const [cur, prev, d] = stack.pop()
+    if (d > best.depth) best = { depth: d, cell: cur }
+    for (const n of links[cur]) if (n !== prev) stack.push([n, cur, d + 1])
+  }
+  return best
+}
+
+// Van 300 kandidaten met een pad van de juiste lengte: het doolhof met de meeste splitsingen op de juiste weg,
+// waarbij lange doodlopende zijgangen (de echte valkuilen) dubbel tellen
+function buildMaze(size, seed, [min, max], branching) {
+  let best = null
+  for (let s = seed; s < seed + 300; s++) {
+    const links = carveMaze(size, s, branching)
+    const solution = mazePath(links, 0, size * size - 1)
+    if (solution.length < min || solution.length > max) continue
+    const onPath = new Set(solution)
+    let score = 0
+    for (const c of solution.slice(0, -1)) {
+      for (const n of links[c]) if (!onPath.has(n)) score += mazeBranch(links, n, c).depth >= 5 ? 2 : 1
+    }
+    if (!best || score > best.score) best = { links, solution, score }
+  }
+  if (!best) {
+    const links = carveMaze(size, seed, branching)
+    best = { links, solution: mazePath(links, 0, size * size - 1) }
+  }
+  const { links, solution } = best
+  return { links, solution, hearts: mazeHearts(links, solution) }
+}
+
+// De drie hartjes liggen als lokaas achteraan in doodlopende zijgangen (niet op de juiste weg, anders verklappen ze
+// de route): in elk derde van de weg de diepste zijgang
+function mazeHearts(links, solution) {
+  const onPath = new Set(solution)
+  const branches = solution.slice(0, -1).flatMap((c, i) =>
+    [...links[c]].filter((n) => !onPath.has(n)).map((n) => ({ ...mazeBranch(links, n, c), third: Math.floor((3 * i) / solution.length) })),
+  )
+  const hearts = [0, 1, 2]
+    .map((t) => branches.filter((b) => b.third === t).sort((a, b) => b.depth - a.depth)[0]?.cell)
+    .filter((c) => c !== undefined)
+  // Te weinig zijgangen in een derde (bv. een klein doolhof): aanvullen met de diepste andere
+  for (const b of [...branches].sort((a, b) => b.depth - a.depth)) {
+    if (hearts.length >= 3) break
+    if (!hearts.includes(b.cell)) hearts.push(b.cell)
+  }
+  return hearts
+}
+
+const mazeXY = (i, size) => [((i % size) + 0.5) * MAZE_C, (Math.floor(i / size) + 0.5) * MAZE_C]
+
+function mazeWalls(links, size) {
+  const S = size * MAZE_C
+  let d = `M0 0H${S}V${S}H0Z`
+  for (let i = 0; i < size * size; i++) {
+    const x = (i % size) * MAZE_C
+    const y = Math.floor(i / size) * MAZE_C
+    if (i % size < size - 1 && !links[i].has(i + 1)) d += `M${x + MAZE_C} ${y}v${MAZE_C}`
+    if (i < size * (size - 1) && !links[i].has(i + size)) d += `M${x} ${y + MAZE_C}h${MAZE_C}`
+  }
+  return d
+}
+
+const MAZE_STAR = Array.from({ length: 10 }, (_, k) => {
+  const a = (Math.PI / 5) * k - Math.PI / 2
+  const r = k % 2 ? 5.6 : 13
+  return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`
+}).join(' ')
+
+const MAZE_HEART = 'M0 6C-9 0-8-8 0-4C8-8 9 0 0 6Z'
+
+// Een paar sneeuwvlokjes op de grond (vaste plek, geen toeval bij elke render)
+const mazeSnow = (size) =>
+  Array.from({ length: size * 4 }, (_, i) => {
+    const r = (n) => {
+      const x = Math.sin(i * 91.7 + n * 47.3) * 9631.13
+      return x - Math.floor(x)
+    }
+    return { x: r(1) * size * MAZE_C, y: r(2) * size * MAZE_C, r: 0.8 + r(3) * 1.6 }
+  })
+
+function MazeDoor({ intro, size = 7, seed = 14, length = [19, 25], branching = 0.25, image, alt, caption }) {
+  const [maze] = useState(() => buildMaze(size, seed, length, branching))
+  const [snow] = useState(() => mazeSnow(size))
+  const { links, hearts } = maze
+  const goal = size * size - 1
+  const [pos, setPos] = useState(0)
+  const [got, setGot] = useState(() => new Set())
+  const [secs, setSecs] = useState(null)
+  const [revealed, setRevealed] = useState(false)
+  const [started, setStarted] = useState(false)
+  const posRef = useRef(0)
+  const startRef = useRef(null)
+  const dragRef = useRef(false)
+  const svgRef = useRef(null)
+  const done = pos === goal
+  const S = size * MAZE_C
+  const W = S + 2 * MAZE_PAD
+
+  // Eerst het deksel van het cadeautje zien wegspringen, dan pas het briefje
+  useEffect(() => {
+    if (!done) return
+    const t = setTimeout(() => setRevealed(true), reducedMotion() ? 0 : 900)
+    return () => clearTimeout(t)
+  }, [done])
+
+  // Naar een vakje gaan, maar alleen als het vlakbij ligt (max. 3 stapjes door de gangen, voor een snelle vinger):
+  // zo kan je niet door muren springen
+  const go = (target) => {
+    const from = posRef.current
+    if (from === goal || target === from) return
+    const path = mazePath(links, from, target)
+    if (path.length > 4) return
+    if (startRef.current === null) {
+      startRef.current = performance.now()
+      setStarted(true)
+    }
+    posRef.current = target
+    setPos(target)
+    const picked = path.filter((c) => hearts.includes(c))
+    if (picked.length) setGot((g) => new Set([...g, ...picked]))
+    if (target === goal) setSecs((performance.now() - startRef.current) / 1000)
+  }
+
+  const cellAt = (e) => {
+    const box = svgRef.current.getBoundingClientRect()
+    const ux = ((e.clientX - box.left) / box.width) * W - MAZE_PAD
+    const uy = ((e.clientY - box.top) / box.height) * W - MAZE_PAD
+    const clamp = (v) => Math.max(0, Math.min(size - 1, Math.floor(v / MAZE_C)))
+    return clamp(uy) * size + clamp(ux)
+  }
+
+  const onPointerDown = (e) => {
+    if (done) return
+    dragRef.current = true
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // geweigerd (bv. een pen die al weg is): slepen werkt dan nog zolang de vinger op het doolhof blijft
+    }
+    go(cellAt(e))
+  }
+  const onPointerMove = (e) => {
+    if (dragRef.current) go(cellAt(e))
+  }
+  const onPointerUp = () => {
+    dragRef.current = false
+  }
+  const onKeyDown = (e) => {
+    const step = { ArrowUp: -size, ArrowDown: size, ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    if (links[posRef.current].has(posRef.current + step)) go(posRef.current + step)
+  }
+
+  // Het lichtsnoer: de enige weg van de start tot de ster, met een lampje op elk vakje en tussen elk vakje
+  const trail = mazePath(links, 0, pos).map((i) => mazeXY(i, size))
+  const bulbs = trail.flatMap(([x, y], k) => {
+    if (k === 0) return [[x, y]]
+    const [px, py] = trail[k - 1]
+    return [
+      [(x + px) / 2, (y + py) / 2],
+      [x, y],
+    ]
+  })
+  bulbs.pop() // onder de ster
+  const [sx, sy] = mazeXY(pos, size)
+  const [gx, gy] = mazeXY(goal, size)
+  return (
+    <div className="maze-door">
+      {intro && <p className="door-quiz-question">{intro}</p>}
+      <svg
+        ref={svgRef}
+        className={`maze${done ? ' is-done' : ''}`}
+        viewBox={`${-MAZE_PAD} ${-MAZE_PAD} ${W} ${W}`}
+        role="application"
+        tabIndex={0}
+        aria-label={`Doolhof. Sleep de ster naar het cadeautje, of gebruik de pijltjestoetsen.${done ? ' Gelukt!' : ''}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
+      >
+        <defs>
+          <radialGradient id="maze-glow">
+            <stop offset="0" stopColor="#fff7c2" stopOpacity="0.95" />
+            <stop offset="0.45" stopColor="#ffd84d" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#ffd84d" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="maze-floor" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f7fbff" />
+            <stop offset="1" stopColor="#dde9f3" />
+          </linearGradient>
+          <filter id="maze-bulb-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="1.6" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <rect x={-MAZE_PAD} y={-MAZE_PAD} width={W} height={W} rx="14" fill="#1f5130" />
+        <rect x="0" y="0" width={S} height={S} rx="3" fill="url(#maze-floor)" />
+        {snow.map((f, i) => (
+          <circle key={i} cx={f.x} cy={f.y} r={f.r} fill="#c4d6e6" />
+        ))}
+
+        {/* Het lichtsnoer achter de ster */}
+        {trail.length > 1 && (
+          <polyline
+            points={trail.map((p) => p.join(',')).join(' ')}
+            fill="none"
+            stroke="#24452f"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        )}
+        <g filter="url(#maze-bulb-glow)">
+          {bulbs.map(([x, y], k) => (
+            <circle
+              key={k}
+              className="maze-bulb"
+              cx={x}
+              cy={y}
+              r="3.4"
+              fill={MAZE_LIGHTS[k % MAZE_LIGHTS.length]}
+              style={{ animationDelay: `${(k % 4) * -0.35}s` }}
+            />
+          ))}
+        </g>
+
+        {/* Hagen met sneeuw erop */}
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+          <path d={mazeWalls(links, size)} stroke="#1f5130" strokeWidth="8" />
+          <path d={mazeWalls(links, size)} stroke="#2f7a4b" strokeWidth="4" />
+          <path d={mazeWalls(links, size)} stroke="#fff" strokeWidth="2.6" strokeDasharray="0.1 7" />
+        </g>
+
+        {hearts.map((h) => {
+          const [x, y] = mazeXY(h, size)
+          return (
+            <g key={h} transform={`translate(${x} ${y})`}>
+              <path className={`maze-heart${got.has(h) ? ' is-got' : ''}`} d={MAZE_HEART} fill="#e0245e" />
+            </g>
+          )
+        })}
+
+        {/* Het cadeautje */}
+        <g transform={`translate(${gx} ${gy + 3})`}>
+          <g className="maze-gift">
+            <rect x="-11" y="-6" width="22" height="15" rx="2" fill="#c0392b" />
+            <rect x="-2.5" y="-6" width="5" height="15" fill="#d4af37" />
+            <g className="maze-gift-lid">
+              <rect x="-13" y="-11" width="26" height="6" rx="1.5" fill="#e74c3c" />
+              <rect x="-2.5" y="-11" width="5" height="6" fill="#f1c40f" />
+              <ellipse cx="-4.5" cy="-13" rx="4.5" ry="2.6" fill="none" stroke="#f1c40f" strokeWidth="2" />
+              <ellipse cx="4.5" cy="-13" rx="4.5" ry="2.6" fill="none" stroke="#f1c40f" strokeWidth="2" />
+            </g>
+            {done && (
+              <g className="maze-burst">
+                {Array.from({ length: 8 }, (_, k) => (
+                  <line
+                    key={k}
+                    x1="0"
+                    y1="-14"
+                    x2="0"
+                    y2="-24"
+                    stroke={MAZE_LIGHTS[k % MAZE_LIGHTS.length]}
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    transform={`rotate(${k * 45} 0 -6)`}
+                  />
+                ))}
+              </g>
+            )}
+          </g>
+        </g>
+
+        {/* De ster */}
+        <g className="maze-star" style={{ transform: `translate(${sx}px, ${sy}px)` }}>
+          {!started && <circle className="maze-ping" r="15" fill="none" stroke="#ffd84d" strokeWidth="2.5" />}
+          <circle r="19" fill="url(#maze-glow)" />
+          <polygon className="maze-star-shape" points={MAZE_STAR} fill="#ffd84d" stroke="#e0a800" strokeWidth="1.2" strokeLinejoin="round" />
+        </g>
+      </svg>
+
+      <p className="door-quiz-feedback" role="status">
+        {done
+          ? `Gevonden in ${secs.toFixed(1).replace('.', ',')} seconden! ⏱️ ${got.size === hearts.length ? 'Én alle hartjes! ❤️' : `(${got.size}/${hearts.length} hartjes)`}`
+          : started
+            ? hearts.map((h) => (got.has(h) ? '❤️' : '🤍')).join(' ')
+            : `${isTouch() ? 'Sleep' : 'Sleep met de muis'} de ster ⭐ naar het cadeautje 🎁`}
+      </p>
+
+      {revealed && (
+        <div className="maze-reveal">
+          {image && (
+            <figure className="door-photo">
+              <img src={image} alt={alt ?? ''} />
+            </figure>
+          )}
+          {caption && <p className="maze-note">{caption}</p>}
+        </div>
+      )}
+      {done && <Confetti />}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -1290,6 +1675,7 @@ const RENDERERS = {
   capsule: CapsuleDoor,
   memory: MemoryDoor,
   guess: GuessDoor,
+  maze: MazeDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {

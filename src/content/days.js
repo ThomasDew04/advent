@@ -39,6 +39,12 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   maze  – doolhof:           { type: 'maze', title, intro, caption, image, alt, size, seed, length, branching }
+//           (sleep de ster met je vinger naar het cadeautje; achter de ster gaan kerstlichtjes branden en onderweg
+//            liggen 3 hartjes. Bij het cadeautje verschijnt caption als briefje, optioneel met een foto (image, alt).
+//            size = vakjes per zijde (standaard 7), seed = welk doolhof (ander getal = ander doolhof),
+//            length = [min, max] vakjes van het juiste pad (standaard [19, 25], ±20 seconden),
+//            branching = hoeveel splitsingen onderweg (standaard 0.25; 0 = lange gangen zonder keuzes))
 //   shoe  – Sinterklaas-schoentje: { type: 'shoe', title, intro, image, alt, note, signature, letter }
 //           (geen hamer: de bal gaat meteen open en blijft heel; het schoentje onder de boom opent hem ook.
 //            Tik op het schoentje: het snoepgoed springt eruit, daarna verschijnen de foto en een briefje (note);
@@ -176,6 +182,16 @@ export const DAYS = {
     since: '2024-08-16',
     caption: 'Juist! Vandaag al {n} dagen samen ❤️ Dat is {weeks} weken, of {hours} uur.',
     wrong: slaperig,
+  },
+  14: {
+    type: 'maze',
+    title: 'Doolhof ✨',
+    intro: 'Help het sterretje door het sneeuwdoolhof naar je cadeautje!',
+    caption:
+      'was moeilijker dan ik dacht om te programmeren... Had het ook een beetje beter verwacht oeps. Teveel energie zit hierin om het niet te gebruiken. Ly x',
+    size: 10,
+    length: [40, 55],
+    branching: 0.25,
   },
   24: {
     type: 'letter',
