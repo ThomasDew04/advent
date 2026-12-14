@@ -221,10 +221,33 @@
 }
 
 /* Puppy: kwispelen en ademen */
-.puppy-tail {
-  transform-box: view-box;
-  transform-origin: 893px 782px;
-  animation: wag 0.5s ease-in-out infinite alternate;
+.twix-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: wag 0.45s ease-in-out infinite alternate;
+}
+
+/* Twix kijkt nieuwsgierig rond: kopje schuin, af en toe naar de andere kant */
+.twix-head {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: twix-look 5s ease-in-out infinite;
+}
+
+@keyframes twix-look {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  40% {
+    transform: rotate(-7deg) translateY(0);
+  }
+  50% {
+    transform: rotate(6deg) translateY(-2px);
+  }
+  85% {
+    transform: rotate(6deg);
+  }
 }
 
 @keyframes wag {
@@ -233,22 +256,6 @@
   }
   to {
     transform: rotate(14deg);
-  }
-}
-
-.puppy-body {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: breathe 3s ease-in-out infinite;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(1.05);
   }
 }
 
@@ -294,8 +301,8 @@
     opacity: 0.4;
   }
   .bauble.is-wiggling,
-  .puppy-tail,
-  .puppy-body,
+  .twix-tail,
+  .twix-head,
   .flake,
   .flame,
   .glow,

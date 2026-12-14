@@ -71,13 +71,13 @@ const WALL_LIGHTS = WALL_GARLAND.flatMap((seg, s) =>
 )
 
 // Cadeautjes: eerst de achterste rij, dan de voorste. tilt = graden scheef, open = al uitgepakt
-// (lid: 'right' legt het deksel rechts van de doos i.p.v. links).
+// (lid: 'right' legt het deksel rechts van de doos i.p.v. links; twix: true = Twix zit erin).
 // De strikken blijven onder de onderste rij kerstballen (onderkant y ≈ 575).
 const PRESENTS = [
   // achteraan
   { x: 1112, y: 600, w: 84, h: 58, box: '#b03a2e', ribbon: '#f4d03f', tilt: -4 },
   { x: 1262, y: 597, w: 72, h: 66, box: '#8e44ad', ribbon: '#f4d03f', tilt: 0 },
-  { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4, open: true, lid: 'right' },
+  { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4, open: true, lid: 'right', twix: true },
   // vooraan
   { x: 1196, y: 636, w: 56, h: 40, box: '#1e8449', ribbon: '#fdfefe', tilt: 3, open: true },
   { x: 1338, y: 640, w: 62, h: 42, box: '#d4ac0d', ribbon: '#922b21', tilt: -7 },
@@ -93,8 +93,37 @@ const shade = (hex, amount) => {
   return `rgb(${r} ${g} ${b})`
 }
 
+// Twix, de golden retriever-puppy, zit in een uitgepakt cadeautje: de kop piept boven het zijdepapier uit,
+// de staart kwispelt achteraan uit de doos. Coördinaten van de kop t.o.v. het midden van de kop.
+function TwixHead({ cx, cy, scale }) {
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${scale})`} pointerEvents="none">
+      {/* Nek en borst met halsband: blijven stil, het kopje beweegt erboven */}
+      <path d="M-17 -4 Q -21 24 -18 42 H 18 Q 21 24 17 -4 Z" fill="#dfa660" />
+      <ellipse cy="34" rx="11" ry="8" fill="#e6b373" />
+      <path d="M-19 19 Q 0 30 19 19" fill="none" stroke="#c0392b" strokeWidth="6" strokeLinecap="round" />
+      <circle cy="29" r="4.5" fill="#d4af37" />
+      <g transform="translate(0 -14)">
+      <g className="twix-head">
+        <circle r="30" fill="#dfa660" />
+        <ellipse cx="-30" cy="8" rx="12" ry="22" fill="#b97a3c" transform="rotate(15 -30 8)" />
+        <ellipse cx="30" cy="8" rx="12" ry="22" fill="#b97a3c" transform="rotate(-15 30 8)" />
+        <circle cx="-11" cy="-5" r="4.2" fill="#2a1a10" />
+        <circle cx="11" cy="-5" r="4.2" fill="#2a1a10" />
+        <circle cx="-9.5" cy="-6.5" r="1.4" fill="#fff" />
+        <circle cx="12.5" cy="-6.5" r="1.4" fill="#fff" />
+        <ellipse cy="14" rx="15" ry="11" fill="#f3d29b" />
+        <ellipse cy="8" rx="6" ry="4.5" fill="#2a1a10" />
+        <path d="M0 12 v5 M0 17 q-5 4 -9 1 M0 17 q5 4 9 1" fill="none" stroke="#2a1a10" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+      </g>
+    </g>
+  )
+}
+
 // Een uitgepakt cadeautje: deksel met strik ernaast op de grond, losgeknipt lint en zijdepapier uit de doos
-function OpenPresent({ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }) {
+function OpenPresent({ x, y, w, h, box, ribbon, tilt, lid, twix, dx, dy, pts }) {
+  const headX = x + dx / 2 + 3 // links in de doos: zo blijft de kerstbal erboven vrij
   const L = w + 6 // deksel iets groter dan de doos
   const rim = 9
   const floor = y + h
@@ -106,12 +135,34 @@ function OpenPresent({ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }) {
       <polygon points={pts([x, y], [x + dx, y + dy], [x + w + dx, y + dy], [x + w, y])} fill={shade(box, -0.65)} />
       <polygon points={pts([x + dx, y + dy], [x + w + dx, y + dy], [x + w + dx - 3, y + dy + 5], [x + dx + 3, y + dy + 5])} fill={shade(box, -0.45)} />
 
+      {/* Twix' staart kwispelt vlak achter hem uit het zijdepapier */}
+      {twix && (
+        <path
+          className="twix-tail"
+          d={`M${headX + 20} ${y + dy + 10} Q ${headX + 27} ${y + dy - 6} ${headX + 40} ${y + dy - 2}`}
+          fill="none"
+          stroke="#c88a48"
+          strokeWidth="9"
+          strokeLinecap="round"
+          pointerEvents="none"
+        />
+      )}
       {/* Zijdepapier dat uit de doos piept (zachte proppen) */}
       <path d={`M${x + 5} ${y} Q ${x + 6} ${y - 14} ${x + 16} ${y - 11} Q ${x + 22} ${y - 19} ${x + 30} ${y - 9} L ${x + 30} ${y} Z`} fill="#fdebd0" />
       <path d={`M${x + 26} ${y} Q ${x + 28} ${y - 13} ${x + 38} ${y - 12} Q ${x + 47} ${y - 17} ${x + 50} ${y - 6} Q ${x + w + 2} ${y - 4} ${x + w - 2} ${y} Z`} fill="#f7f9f9" />
       <path d={`M${x + 16} ${y - 11} Q ${x + 18} ${y - 6} ${x + 15} ${y - 2} M${x + 38} ${y - 12} Q ${x + 40} ${y - 7} ${x + 37} ${y - 2}`} fill="none" stroke="#e0cdb0" strokeWidth="1.2" />
+      {/* Twix zit bovenop het zijdepapier (klikken gaan door hem heen naar de kerstballen) */}
+      {twix && <TwixHead cx={headX} cy={y - 24} scale={0.62} />}
       {/* Rand van de doos, vóór het papier */}
       <path d={`M${x} ${y} L ${x + w} ${y}`} stroke={shade(box, 0.2)} strokeWidth="2" />
+      {/* Twix' voorpootjes over de rand */}
+      {twix &&
+        [-10, 10].map((o) => (
+          <g key={o} pointerEvents="none">
+            <ellipse cx={headX + o} cy={y - 1} rx="8" ry="5.5" fill="#e6b373" />
+            <path d={`M${headX + o - 2.5} ${y + 1} v3 M${headX + o + 2.5} ${y + 1} v3`} stroke="#b97a3c" strokeWidth="1.2" strokeLinecap="round" />
+          </g>
+        ))}
 
       {/* Losgeknipte stukjes lint op de grond */}
       <path d={`M${x + w + 4} ${floor + 2} q 10 -8 16 0 t 14 2`} fill="none" stroke={ribbon} strokeWidth="5" strokeLinecap="round" />
@@ -133,14 +184,14 @@ function OpenPresent({ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }) {
   )
 }
 
-function Present({ x, y, w, h, box, ribbon, tilt, open, lid }) {
+function Present({ x, y, w, h, box, ribbon, tilt, open, lid, twix }) {
   const dx = Math.min(w * 0.28, 22)
   const dy = -dx * 0.65
   const midX = x + w / 2
   const midY = y + h / 2
   const pts = (...p) => p.map(([px, py]) => `${px},${py}`).join(' ')
 
-  if (open) return <OpenPresent {...{ x, y, w, h, box, ribbon, tilt, lid, dx, dy, pts }} />
+  if (open) return <OpenPresent {...{ x, y, w, h, box, ribbon, tilt, lid, twix, dx, dy, pts }} />
 
   return (
     <g transform={`rotate(${tilt} ${midX} ${y + h})`}>
@@ -433,49 +484,6 @@ function LivingRoom({ zoomed, onStart, unlockedUntil, today, wiggle, onSelectDay
       <ellipse cx="820" cy="785" rx="420" ry="80" fill="#7b241c" />
       <ellipse cx="820" cy="785" rx="380" ry="64" fill="none" stroke="#d4ac0d" strokeWidth="4" strokeDasharray="14 10" />
       <ellipse cx="820" cy="785" rx="300" ry="46" fill="#922b21" />
-
-      {/* Golden retriever puppy op het tapijt */}
-      <g>
-        <ellipse cx="815" cy="808" rx="105" ry="10" fill="#000" opacity="0.22" />
-
-        {/* Kwispelende staart */}
-        <path className="puppy-tail" d="M893 782 Q 930 768 940 790" fill="none" stroke="#c88a48" strokeWidth="14" strokeLinecap="round" />
-
-        {/* Lijf dat rustig ademt */}
-        <ellipse className="puppy-body" cx="832" cy="784" rx="72" ry="26" fill="#d9a05b" />
-        <ellipse cx="840" cy="772" rx="50" ry="10" fill="#e6b373" opacity="0.6" />
-
-        {/* Achterpoot */}
-        <ellipse cx="876" cy="790" rx="28" ry="17" fill="#c88a48" />
-        <ellipse cx="858" cy="804" rx="16" ry="7" fill="#e6b373" />
-
-        {/* Borst */}
-        <ellipse cx="775" cy="780" rx="30" ry="24" fill="#dfa660" />
-
-        {/* Kop */}
-        <circle cx="770" cy="738" r="30" fill="#dfa660" />
-        <ellipse cx="740" cy="746" rx="12" ry="22" fill="#b97a3c" transform="rotate(15 740 746)" />
-        <ellipse cx="800" cy="746" rx="12" ry="22" fill="#b97a3c" transform="rotate(-15 800 746)" />
-
-        {/* Ogen */}
-        <circle cx="759" cy="733" r="4.2" fill="#2a1a10" />
-        <circle cx="781" cy="733" r="4.2" fill="#2a1a10" />
-        <circle cx="760.5" cy="731.5" r="1.4" fill="#fff" />
-        <circle cx="782.5" cy="731.5" r="1.4" fill="#fff" />
-
-        {/* Snuit */}
-        <ellipse cx="770" cy="752" rx="15" ry="11" fill="#f3d29b" />
-        <ellipse cx="770" cy="746" rx="6" ry="4.5" fill="#2a1a10" />
-        <path d="M770 750 v5 M770 755 q-5 4 -9 1 M770 755 q5 4 9 1" fill="none" stroke="#2a1a10" strokeWidth="1.5" strokeLinecap="round" />
-
-        {/* Halsband */}
-        <path d="M748 766 Q 770 779 792 766" fill="none" stroke="#c0392b" strokeWidth="6" strokeLinecap="round" />
-        <circle cx="770" cy="777" r="4" fill="#d4af37" />
-
-        {/* Voorpootjes */}
-        <ellipse cx="755" cy="801" rx="14" ry="9" fill="#e6b373" />
-        <ellipse cx="788" cy="803" rx="14" ry="9" fill="#e6b373" />
-      </g>
 
       {/* Fauteuil */}
       <g>
