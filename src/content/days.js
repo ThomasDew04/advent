@@ -212,6 +212,16 @@ export const DAYS = {
       'Juist! Onze eerste kus was in Aalter 💋\nOp een vrijdagavond rond half 11 na het kijken van de opening van High School Musical haha',
     wrong: slaperig,
   },
+  16: {
+    type: 'text',
+    title: 'Zoektocht 🔎',
+    text: `Vandaag zit er niets in de bal…
+
+Ik hang aan de muur..
+maar ben geen schilderij.
+Ik draag van alles en klaag nooit.
+Op mij woont iets groens dat nooit iets zegt.`,
+  },
   24: {
     type: 'letter',
     title: 'Voor jou 💌',
