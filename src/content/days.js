@@ -39,6 +39,10 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   map   – kaartquiz:          { type: 'map', title, question, places: [{ name, lat, lon, label }], answer, explanation, wrong }
+//           (kaartje rond Brugge–Gent met een wit bolletje per plek; ze kiest er een en drukt op Indienen.
+//            answer = index van de juiste plek; label = 'right' (standaard), 'left', 'top' of 'bottom' voor de naam;
+//            wrong = foto bij een fout antwoord, zoals bij quiz. De kaart zelf: src/content/flanders-map.js)
 //   maze  – doolhof:           { type: 'maze', title, intro, caption, image, alt, size, seed, length, branching }
 //           (sleep de ster met je vinger naar het cadeautje; achter de ster gaan kerstlichtjes branden en onderweg
 //            liggen 3 hartjes. Bij het cadeautje verschijnt caption als briefje, optioneel met een foto (image, alt).
@@ -194,10 +198,15 @@ export const DAYS = {
     branching: 0.25,
   },
   15: {
-    type: 'quiz',
+    type: 'map',
     title: 'Raad eens! 💋',
-    question: 'Waar was onze eerste kus?',
-    options: ['Aalter', 'Gent', 'Brugge', 'Lochristi'],
+    question: 'Waar was onze eerste kus? Kies de plek op de kaart.',
+    places: [
+      { name: 'Aalter', lat: 51.089, lon: 3.448 },
+      { name: 'Gent', lat: 51.054, lon: 3.717, label: 'bottom' },
+      { name: 'Brugge', lat: 51.209, lon: 3.225 },
+      { name: 'Lochristi', lat: 51.096, lon: 3.833, label: 'top' },
+    ],
     answer: 0,
     explanation:
       'Juist! Onze eerste kus was in Aalter 💋\nOp een vrijdagavond rond half 11 na het kijken van de opening van High School Musical haha',

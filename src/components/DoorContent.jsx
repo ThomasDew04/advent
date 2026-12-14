@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
 import { isTouch, reducedMotion } from '../utils/framing.js'
+import { MAP_H, MAP_REGIONS, MAP_RIVERS, MAP_ROADS, MAP_W, mapPoint } from '../content/flanders-map.js'
 import { getDraft, isLetterRead, markLetterRead, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
 function TextDoor({ text }) {
@@ -1275,6 +1276,176 @@ function GuessDoor({ question, since, caption, wrong }) {
   )
 }
 
+// Kaartquiz: een kaartje van Vlaanderen met een wit bolletje op elke plek (places: [{ name, lat, lon, label }]).
+// Tik een bolletje aan en druk op Indienen. Fout: dat bolletje valt af en de foto (wrong) verschijnt even.
+// label = waar de naam staat t.o.v. het bolletje: 'right' (standaard), 'left', 'top' of 'bottom'.
+const MAP_LABELS = [
+  { text: 'Noordzee', lat: 51.36, lon: 3.0, className: 'is-sea' },
+  { text: 'Nederland', lat: 51.3, lon: 3.58, className: 'is-country' },
+  { text: 'West-Vlaanderen', lat: 50.865, lon: 3.0, className: 'is-province' },
+  { text: 'Oost-Vlaanderen', lat: 50.875, lon: 3.83, className: 'is-province' },
+]
+
+// Steden ter oriëntatie (klein en grijs, niet aanklikbaar)
+const MAP_TOWNS = [
+  { name: 'Oostende', lat: 51.215, lon: 2.929 },
+  { name: 'Blankenberge', lat: 51.313, lon: 3.133 },
+  { name: 'Knokke', lat: 51.35, lon: 3.288 },
+  { name: 'Torhout', lat: 51.066, lon: 3.1 },
+  { name: 'Roeselare', lat: 50.944, lon: 3.124 },
+  { name: 'Tielt', lat: 50.999, lon: 3.326 },
+  { name: 'Eeklo', lat: 51.187, lon: 3.557 },
+  { name: 'Deinze', lat: 50.983, lon: 3.533 },
+  { name: 'Zelzate', lat: 51.199, lon: 3.808 },
+  { name: 'Terneuzen', lat: 51.335, lon: 3.828 },
+  { name: 'Lokeren', lat: 51.104, lon: 3.993 },
+  { name: 'Wetteren', lat: 51.002, lon: 3.882 },
+  { name: 'Aalst', lat: 50.938, lon: 4.039 },
+  { name: 'Oudenaarde', lat: 50.845, lon: 3.605 },
+]
+
+// Snelwegbordjes: op het punt van de weg dat het dichtst bij `near` ligt
+const MAP_SHIELDS = [
+  { road: '40', label: 'E40', near: [51.165, 3.08] },
+  { road: '17', label: 'E17', near: [50.92, 3.42] },
+  { road: '34', label: 'E34', near: [51.2, 3.66] },
+  { road: '403', label: 'E403', near: [51.12, 3.2] },
+].flatMap(({ road, label, near }) => {
+  const [tx, ty] = mapPoint(...near)
+  const pts = MAP_ROADS.filter((r) => r.name === road).flatMap((r) =>
+    r.d
+      .split(/[MLZ]/)
+      .filter(Boolean)
+      .map((xy) => xy.split(' ').map(Number)),
+  )
+  if (!pts.length) return []
+  const [x, y] = pts.reduce((a, b) => (Math.hypot(b[0] - tx, b[1] - ty) < Math.hypot(a[0] - tx, a[1] - ty) ? b : a))
+  return [{ label, x, y }]
+})
+
+function MapQuizDoor({ question, places, answer, explanation, wrong }) {
+  const [selected, setSelected] = useState(null)
+  const [tried, setTried] = useState(() => new Set()) // foute plekken: die vallen af
+  const [solved, setSolved] = useState(false)
+  const [shake, setShake] = useState(0)
+  const [oops, setOops] = useState(0)
+
+  const submit = () => {
+    if (selected === null || solved) return
+    if (selected === answer) {
+      setSolved(true)
+      return
+    }
+    setTried((t) => new Set(t).add(selected))
+    setSelected(null)
+    setShake((k) => k + 1)
+    if (wrong?.image) setOops((k) => k + 1)
+  }
+
+  const pct = (lat, lon) => {
+    const [x, y] = mapPoint(lat, lon)
+    return { left: `${(x / MAP_W) * 100}%`, top: `${(y / MAP_H) * 100}%` }
+  }
+
+  return (
+    <div className="map-quiz">
+      <p className="door-quiz-question">{question}</p>
+      <div key={shake} className={`map-frame${shake ? ' is-wrong' : ''}`}>
+        <svg className="map-svg" viewBox={`0 0 ${MAP_W} ${MAP_H}`} aria-hidden="true">
+          <defs>
+            <linearGradient id="map-sea" x1="0" y1="0" x2="0.4" y2="1">
+              <stop offset="0" stopColor="#9fcbe3" />
+              <stop offset="1" stopColor="#c4e2f0" />
+            </linearGradient>
+            <pattern id="map-waves" width="24" height="12" patternUnits="userSpaceOnUse">
+              <path d="M0 8q6-5 12 0t12 0" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width={MAP_W} height={MAP_H} fill="url(#map-sea)" />
+          <rect width={MAP_W} height={MAP_H} fill="url(#map-waves)" />
+          {MAP_REGIONS.map((r) => (
+            <path
+              key={r.name}
+              d={r.d}
+              className={`map-region${r.country === 'BEL' ? ' is-belgium' : ''}${
+                r.name.endsWith('Vlaanderen') ? ' is-flanders' : ''
+              }`}
+            />
+          ))}
+          {MAP_RIVERS.map((r, i) => (
+            <path key={i} d={r.d} className="map-river" />
+          ))}
+          {MAP_ROADS.map((r, i) => (
+            <path key={`c${i}`} d={r.d} className={`map-road-casing${r.major ? '' : ' is-minor'}`} />
+          ))}
+          {MAP_ROADS.map((r, i) => (
+            <path key={`r${i}`} d={r.d} className={`map-road${r.major ? '' : ' is-minor'}`} />
+          ))}
+          {MAP_SHIELDS.map((sh) => (
+            <g key={sh.label} transform={`translate(${sh.x} ${sh.y})`} className="map-shield">
+              <rect x={-sh.label.length * 3 - 3} y="-6" width={sh.label.length * 6 + 6} height="12" rx="2.5" />
+              <text y="3.3">{sh.label}</text>
+            </g>
+          ))}
+          {MAP_TOWNS.map((t) => {
+            const [x, y] = mapPoint(t.lat, t.lon)
+            return <circle key={t.name} cx={x} cy={y} r="2.2" className="map-town-dot" />
+          })}
+        </svg>
+        {MAP_TOWNS.map((t) => (
+          <span key={t.name} className="map-town" style={pct(t.lat, t.lon)} aria-hidden="true">
+            {t.name}
+          </span>
+        ))}
+        {MAP_LABELS.map((l) => (
+          <span key={l.text} className={`map-label ${l.className}`} style={pct(l.lat, l.lon)} aria-hidden="true">
+            {l.text}
+          </span>
+        ))}
+        {places.map((p, i) => {
+          const isOut = tried.has(i)
+          const isRight = solved && i === answer
+          return (
+            <button
+              key={p.name}
+              type="button"
+              className={`map-pin label-${p.label ?? 'right'}${selected === i && !solved ? ' is-selected' : ''}${
+                isOut ? ' is-out' : ''
+              }${isRight ? ' is-right' : ''}`}
+              style={pct(p.lat, p.lon)}
+              onClick={() => setSelected(i)}
+              disabled={isOut || solved}
+              aria-pressed={selected === i}
+              aria-label={p.name}
+            >
+              {isRight ? (
+                <span className="map-heart" aria-hidden="true">
+                  ❤️
+                </span>
+              ) : (
+                <span className="map-dot" aria-hidden="true" />
+              )}
+              <span className="map-pin-name" aria-hidden="true">
+                {p.name}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {!solved && (
+        <button className="answer-submit map-submit" onClick={submit} disabled={selected === null}>
+          {selected === null ? 'Kies een plek op de kaart' : `Indienen: ${places[selected].name}`}
+        </button>
+      )}
+      <p className="door-quiz-feedback" role="status">
+        {solved ? explanation || 'Juist!' : tried.size > 0 ? 'Helaas, probeer nog eens!' : ''}
+      </p>
+      {solved && <Confetti />}
+      {oops > 0 && <WrongPopup key={oops} {...wrong} onClose={() => setOops(0)} />}
+    </div>
+  )
+}
+
 // Doolhof: sleep het sterretje met je vinger door een besneeuwd haagdoolhof naar het cadeautje.
 // Achter de ster gaat een snoer kerstlichtjes branden (keer je terug, dan gaan ze weer uit), onderweg liggen
 // drie hartjes. Bij het cadeautje springt het deksel eraf en verschijnt het briefje (caption), optioneel met foto.
@@ -1676,6 +1847,7 @@ const RENDERERS = {
   memory: MemoryDoor,
   guess: GuessDoor,
   maze: MazeDoor,
+  map: MapQuizDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
