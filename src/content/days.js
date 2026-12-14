@@ -193,6 +193,16 @@ export const DAYS = {
     length: [40, 55],
     branching: 0.25,
   },
+  15: {
+    type: 'quiz',
+    title: 'Raad eens! 💋',
+    question: 'Waar was onze eerste kus?',
+    options: ['Aalter', 'Gent', 'Brugge', 'Lochristi'],
+    answer: 0,
+    explanation:
+      'Juist! Onze eerste kus was in Aalter 💋\nOp een vrijdagavond rond half 11 na het kijken van de opening van High School Musical haha',
+    wrong: slaperig,
+  },
   24: {
     type: 'letter',
     title: 'Voor jou 💌',

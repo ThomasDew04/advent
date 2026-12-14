@@ -142,6 +142,7 @@
   min-height: 1.5em;
   margin: 14px 0 0;
   font-style: italic;
+  white-space: pre-line; /* een \n in de uitleg = nieuwe regel */
 }
 
 @keyframes shake {
