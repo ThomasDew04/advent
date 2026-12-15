@@ -1,6 +1,7 @@
 // Inhoud van de luikjes. Elk luikje heeft een type:
 //
 //   text  – een boodschap:      { type: 'text', title, text }
+//           (note: true → eerste alinea als inleiding, de rest gecentreerd op een opgeplakt briefje)
 //           (enters en witregels in de tekst blijven behouden; gebruik `backticks` voor tekst over meerdere regels)
 //   photo – foto met tekst:     { type: 'photo', title, image, alt, caption }
 //           (zet de foto in src/images/, importeer hem bovenaan dit bestand en gebruik bv. image: clownie;
@@ -214,7 +215,7 @@ export const DAYS = {
   },
   16: {
     type: 'text',
-    title: 'Zoektocht 🔎',
+    note: true,
     text: `Vandaag zit er niets in de bal…
 
 Ik hang aan de muur..

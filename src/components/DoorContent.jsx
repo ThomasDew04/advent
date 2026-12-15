@@ -5,8 +5,25 @@ import { isTouch, reducedMotion } from '../utils/framing.js'
 import { MAP_H, MAP_REGIONS, MAP_RIVERS, MAP_ROADS, MAP_W, mapPoint } from '../content/flanders-map.js'
 import { getDraft, isLetterRead, markLetterRead, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
-function TextDoor({ text }) {
-  return <p className="door-text">{text}</p>
+// note: true → de eerste alinea als inleiding, de rest gecentreerd op een opgeplakt briefje (bv. een raadsel)
+function TextDoor({ text, note }) {
+  if (!note) return <p className="door-text">{text}</p>
+  const [intro, ...rest] = text.split(/\n\s*\n/)
+  return (
+    <div className="text-note-door">
+      {rest.length > 0 && <p className="text-note-intro">{intro}</p>}
+      <div className="text-note">
+        <p>
+          {/* Elke regel apart: is het scherm te smal, dan breekt een regel in twee gelijke helften */}
+          {(rest.length > 0 ? rest.join('\n\n') : intro).split('\n').map((line, i) => (
+            <span key={i} className="text-note-line">
+              {line || '\u00a0'}
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  )
 }
 
 // Filmpje dat speelt als een gif: vanzelf, zonder geluid en telkens opnieuw
