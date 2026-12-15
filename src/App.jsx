@@ -9,7 +9,7 @@ import OutsideScene from './components/OutsideScene.jsx'
 import * as music from './audio/music.js'
 import * as ambience from './audio/ambience.js'
 import { playFootsteps, preloadFootsteps } from './audio/footsteps.js'
-import { isTouch, reducedMotion } from './utils/framing.js'
+import { reducedMotion } from './utils/framing.js'
 import { getToday, getUnlockedUntil, isDoorUnlocked, isInside } from './utils/calendar.js'
 import './App.css'
 
@@ -27,9 +27,6 @@ function App() {
   const unlockedUntil = useMemo(() => getUnlockedUntil(), [])
   const today = useMemo(() => getToday(unlockedUntil), [unlockedUntil])
   const [muted, setMuted] = useState(() => localStorage.getItem('advent-muted') === '1')
-  // Buiten, bij aankomst: browsers laten pas geluid toe na een tik. Anders is de eerste tik die op de deur
-  // en hoor je het buitengeluid nooit. Daarom eerst een zacht startscherm; na die tik start het buitengeluid meteen.
-  const [needsTap, setNeedsTap] = useState(() => !isInside() && music.getContext()?.state !== 'running')
 
   // Geluid: binnen het kerstdeuntje, buiten wind en een windorgeltje.
   // Buiten stopt het zodra je naar de deur loopt (dan hoor je de voetstappen), en alles zwijgt als het geluid uit staat.
@@ -131,18 +128,6 @@ function App() {
             else setToast({ text: 'De deur is nog op slot… Op 1 december mag je binnen!', id: Date.now() })
           }}
         />
-        {needsTap && !walking && (
-          <button
-            className="tap-to-start"
-            onClick={() => {
-              music.unlock()
-              setNeedsTap(false)
-            }}
-          >
-            <span className="tap-to-start-text">{isTouch() ? 'Tik' : 'Klik'} om te beginnen</span>
-            {!muted && <span className="tap-to-start-sub">🔊 met geluid</span>}
-          </button>
-        )}
         {!walking && soundButton}
         {toast && (
           <div key={toast.id} className="toast" role="status">

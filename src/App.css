@@ -31,43 +31,6 @@
   animation: appear 0.3s ease-out;
 }
 
-/* Startscherm buiten: één tik zodat de browser geluid toelaat */
-.tap-to-start {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start; /* bovenaan in de sterrenhemel, niet over de deur */
-  gap: 8px;
-  padding: max(9vh, 64px) 0 0;
-  border: 0;
-  background: linear-gradient(rgba(10, 16, 34, 0.55), rgba(10, 16, 34, 0.15) 45%, rgba(10, 16, 34, 0.35));
-  color: #fdf3dc;
-  font-family: Georgia, 'Times New Roman', serif;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  animation: appear 0.6s ease-out;
-}
-.tap-to-start-text {
-  font-size: clamp(1.6rem, 5vw, 2.6rem);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
-  animation: tap-pulse 2s ease-in-out infinite;
-}
-.tap-to-start-sub {
-  font-size: 1rem;
-  font-style: italic;
-  opacity: 0.85;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
-}
-@keyframes tap-pulse {
-  50% {
-    opacity: 0.55;
-    transform: scale(0.97);
-  }
-}
-
 /* Muziek aan/uit, rechtsboven */
 .sound-button {
   position: fixed;
@@ -122,8 +85,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tap-to-start,
-  .tap-to-start-text,
   .back-button,
   .sound-button,
   .toast {
