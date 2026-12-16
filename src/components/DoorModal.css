@@ -1925,3 +1925,181 @@
     transition: none;
   }
 }
+
+/* Geheime boodschap met codewiel */
+.door-card--cipher {
+  width: min(100%, 480px);
+}
+.cipher-message {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 16px;
+  margin: 0 0 18px;
+}
+.cipher-word {
+  display: flex;
+  gap: 3px;
+}
+.cipher-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(74, 44, 28, 0.2);
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  line-height: 1;
+}
+.cipher-secret {
+  width: 100%;
+  padding: 5px 0 4px;
+  background: #4a2c1c;
+  color: #ffd45c;
+  font-size: 0.95rem;
+}
+.cipher-plain {
+  width: 100%;
+  padding: 5px 0;
+  background: #fffaf0;
+  color: #4a2c1c;
+  font-size: 1.05rem;
+  transition: background 0.3s, color 0.3s;
+}
+.cipher-tile.is-plain .cipher-secret {
+  background: #8a5426;
+  color: #fdf3dc;
+}
+.cipher-door.is-solved .cipher-plain {
+  background: #2fd65a;
+  color: #fff;
+  animation: cipher-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.cipher-door.is-solved .cipher-word:nth-child(2) .cipher-plain { animation-delay: 0.08s; }
+.cipher-door.is-solved .cipher-word:nth-child(3) .cipher-plain { animation-delay: 0.16s; }
+.cipher-door.is-solved .cipher-word:nth-child(4) .cipher-plain { animation-delay: 0.24s; }
+.cipher-door.is-solved .cipher-word:nth-child(5) .cipher-plain { animation-delay: 0.32s; }
+@keyframes cipher-pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+.cipher-wheel-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.cipher-wheel {
+  width: min(100%, 290px);
+  flex: 0 1 290px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.3));
+}
+.cipher-wheel.is-dragging {
+  cursor: grabbing;
+}
+.cipher-door.is-solved .cipher-wheel {
+  cursor: default;
+}
+.cipher-wheel:focus-visible {
+  outline: 3px solid #d4af37;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.cipher-ring-outer {
+  fill: #4a2c1c;
+  stroke: #d4af37;
+  stroke-width: 4;
+}
+.cipher-ring-line {
+  fill: none;
+  stroke: #d4af37;
+  stroke-width: 1.5;
+}
+.cipher-outer-letter {
+  fill: #ffd45c;
+  font: bold 17px 'Courier New', Courier, monospace;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.cipher-ring-inner {
+  fill: #fffaf0;
+  stroke: #c0392b;
+  stroke-width: 3;
+}
+.cipher-inner-letter {
+  fill: #4a2c1c;
+  font: bold 17px 'Courier New', Courier, monospace;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.cipher-hub {
+  fill: #c0392b;
+}
+.cipher-spoke {
+  stroke: #922b21;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.cipher-center {
+  fill: #d4af37;
+  stroke: #fffaf0;
+  stroke-width: 3;
+}
+.cipher-center-icon {
+  font-size: 22px;
+  text-anchor: middle;
+}
+.cipher-pointer {
+  fill: #2fd65a;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.cipher-door.is-solved .cipher-ring-outer {
+  stroke: #2fd65a;
+}
+.cipher-turn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid #d4af37;
+  border-radius: 50%;
+  background: #fffaf0;
+  color: #4a2c1c;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.cipher-turn:hover:not(:disabled) {
+  background: #fff1c9;
+}
+.cipher-turn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (max-width: 420px) {
+  .cipher-tile {
+    width: 19px;
+  }
+  .cipher-message {
+    gap: 8px 12px;
+  }
+  .cipher-turn {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cipher-plain {
+    transition: none;
+  }
+  .cipher-door.is-solved .cipher-plain {
+    animation: none;
+  }
+}

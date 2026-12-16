@@ -40,6 +40,9 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   cipher – geheime boodschap: { type: 'cipher', title, intro, message, shift, explanation }
+//           (message staat versleuteld: elke letter `shift` plaatsen verder in het alfabet, standaard 7.
+//            Ze draait aan een codewiel tot de boodschap leesbaar wordt; explanation verschijnt dan, standaard "Ontcijferd!")
 //   map   – kaartquiz:          { type: 'map', title, question, places: [{ name, lat, lon, label }], answer, explanation, wrong }
 //           (kaartje rond Brugge–Gent met een wit bolletje per plek; ze kiest er een en drukt op Indienen.
 //            answer = index van de juiste plek; label = 'right' (standaard), 'left', 'top' of 'bottom' voor de naam;
@@ -222,6 +225,13 @@ Ik hang aan de muur..
 maar ben geen schilderij.
 Ik draag van alles en klaag nooit.
 Op mij woont iets groens dat nooit iets zegt.`,
+  },
+  17: {
+    type: 'cipher',
+    title: 'Geheime boodschap 🔐',
+    intro: 'Er is een geheime boodschap voor jou onderschept… Draai aan het codewiel om hem te ontcijferen!',
+    message: 'bal 16 is een zoektocht',
+    shift: 7,
   },
   24: {
     type: 'letter',

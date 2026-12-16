@@ -1293,6 +1293,173 @@ function GuessDoor({ question, since, caption, wrong }) {
   )
 }
 
+// Geheime boodschap: de tekst staat versleuteld (elke letter `shift` plaatsen verder in het alfabet).
+// Met het codewiel draait ze de binnenste ring; onder elke geheime letter verschijnt live wat ze nu betekent.
+// Bij de juiste stand wordt de boodschap groen, komt er confetti en gaat het wiel op slot.
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const CIPHER_STEP = 360 / 26
+const shiftLetter = (ch, n) => {
+  const i = ABC.indexOf(ch)
+  return i < 0 ? ch : ABC[(((i + n) % 26) + 26) % 26]
+}
+
+function CipherDoor({ intro, message, shift = 7, explanation }) {
+  const plain = message.toUpperCase()
+  const secret = [...plain].map((ch) => shiftLetter(ch, shift)).join('')
+  const [rot, setRot] = useState(0) // draaiing van de binnenste ring in graden (vrij tijdens het slepen)
+  const [dragging, setDragging] = useState(false)
+  const dragRef = useRef(null)
+  const svgRef = useRef(null)
+  const [shown, setShown] = useState(0) // getekende draaiing: volgt `rot`, na loslaten met een korte animatie
+  const shownRef = useRef(0)
+
+  useEffect(() => {
+    if (dragging || reducedMotion()) {
+      shownRef.current = rot // tijdens het slepen volgt het wiel de vinger rechtstreeks (zie `angle`)
+      return
+    }
+    const from = shownRef.current
+    const t0 = performance.now()
+    let frame
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / 220)
+      const v = from + (rot - from) * (1 - (1 - k) ** 3)
+      shownRef.current = v
+      setShown(v)
+      if (k < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [rot, dragging])
+  const angle = dragging || reducedMotion() ? rot : shown
+  const pos = (((Math.round(rot / CIPHER_STEP)) % 26) + 26) % 26 // stand van het wiel: 0..25
+  const solved = !dragging && pos === shift
+
+  const angleAt = (e) => {
+    const b = svgRef.current.getBoundingClientRect()
+    return (Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)) * 180) / Math.PI
+  }
+  const onPointerDown = (e) => {
+    if (solved) return
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // geen capture: slepen werkt nog zolang de vinger op het wiel blijft
+    }
+    dragRef.current = { start: angleAt(e), rot }
+    setDragging(true)
+  }
+  const onPointerMove = (e) => {
+    if (!dragRef.current) return
+    let d = angleAt(e) - dragRef.current.start
+    if (d > 180) d -= 360
+    if (d < -180) d += 360
+    dragRef.current.start += d
+    dragRef.current.rot += d
+    setRot(dragRef.current.rot)
+  }
+  const onPointerUp = () => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    setDragging(false)
+    setRot((r) => Math.round(r / CIPHER_STEP) * CIPHER_STEP) // vastklikken op een letter
+  }
+  const turn = (n) => !solved && setRot((r) => Math.round(r / CIPHER_STEP) * CIPHER_STEP + n * CIPHER_STEP)
+
+  // Elk woord met de plek waar het begint (om de leestekens/cijfers van de echte tekst te tonen)
+  const words = secret.split(' ').reduce((list, word) => {
+    const prev = list.at(-1)
+    return [...list, { word, start: prev ? prev.start + prev.word.length + 1 : 0 }]
+  }, [])
+  return (
+    <div className={`cipher-door${solved ? ' is-solved' : ''}`}>
+      {intro && <p className="door-quiz-question">{intro}</p>}
+
+      <div className="cipher-message" aria-live="polite">
+        {words.map(({ word, start }, w) => {
+          return (
+            <span key={w} className="cipher-word">
+              {[...word].map((ch, i) => {
+                const isLetter = ABC.includes(ch)
+                return (
+                  <span key={i} className={`cipher-tile${isLetter ? '' : ' is-plain'}`}>
+                    <span className="cipher-secret">{ch}</span>
+                    <span className="cipher-plain">{isLetter ? shiftLetter(ch, -pos) : plain[start + i]}</span>
+                  </span>
+                )
+              })}
+            </span>
+          )
+        })}
+      </div>
+
+      <div className="cipher-wheel-row">
+        <button className="cipher-turn" onClick={() => turn(-1)} disabled={solved} aria-label="Wiel naar links draaien">
+          ◀
+        </button>
+        <svg
+          ref={svgRef}
+          className={`cipher-wheel${dragging ? ' is-dragging' : ''}`}
+          viewBox="-150 -150 300 300"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          role="slider"
+          tabIndex={0}
+          aria-label="Codewiel"
+          aria-valuemin={0}
+          aria-valuemax={25}
+          aria-valuenow={pos}
+          aria-valuetext={`Geheime A betekent ${shiftLetter('A', -pos)}`}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') turn(-1)
+            else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') turn(1)
+            else return
+            e.preventDefault()
+          }}
+        >
+          {/* Buitenste ring: de geheime letters (staat stil) */}
+          <circle r="146" className="cipher-ring-outer" />
+          <circle r="112" className="cipher-ring-line" />
+          {[...ABC].map((ch, i) => (
+            <text key={ch} className="cipher-outer-letter" transform={`rotate(${i * CIPHER_STEP}) translate(0 -127)`}>
+              {ch}
+            </text>
+          ))}
+          {/* Binnenste ring: de echte letters (draait) */}
+          <g transform={`rotate(${angle})`}>
+            <circle r="110" className="cipher-ring-inner" />
+            {[...ABC].map((ch, i) => (
+              <text key={ch} className="cipher-inner-letter" transform={`rotate(${i * CIPHER_STEP}) translate(0 -92)`}>
+                {ch}
+              </text>
+            ))}
+            <circle r="72" className="cipher-hub" />
+            {Array.from({ length: 6 }, (_, k) => (
+              <line key={k} y1="-30" y2="-62" className="cipher-spoke" transform={`rotate(${k * 60})`} />
+            ))}
+          </g>
+          <circle r="26" className="cipher-center" />
+          <text className="cipher-center-icon" y="8">
+            {solved ? '🔓' : '🔒'}
+          </text>
+          {/* Wijzer bovenaan: welke geheime letter bij welke echte hoort */}
+          <path d="M0 -112 l-7 -9 h14 z" className="cipher-pointer" />
+        </svg>
+        <button className="cipher-turn" onClick={() => turn(1)} disabled={solved} aria-label="Wiel naar rechts draaien">
+          ▶
+        </button>
+      </div>
+
+      <p className="door-quiz-feedback" role="status">
+        {solved ? explanation || 'Ontcijferd! 🕵️‍♀️' : 'Draai aan het wiel tot de boodschap leesbaar wordt'}
+      </p>
+      {solved && <Confetti />}
+    </div>
+  )
+}
+
 // Kaartquiz: een kaartje van Vlaanderen met een wit bolletje op elke plek (places: [{ name, lat, lon, label }]).
 // Tik een bolletje aan en druk op Indienen. Fout: dat bolletje valt af en de foto (wrong) verschijnt even.
 // label = waar de naam staat t.o.v. het bolletje: 'right' (standaard), 'left', 'top' of 'bottom'.
@@ -1865,6 +2032,7 @@ const RENDERERS = {
   guess: GuessDoor,
   maze: MazeDoor,
   map: MapQuizDoor,
+  cipher: CipherDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
