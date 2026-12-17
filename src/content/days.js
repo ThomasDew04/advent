@@ -40,6 +40,9 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   date  – datum raden:        { type: 'date', image, alt, caption, date: 'JJJJ-MM-DD', explanation, wrongs: [...] }
+//           (foto met vraag; een knop opent een kalender. Fout: één willekeurige reactie uit wrongs (foto
+//            { image, alt, caption } of tekst { emoji, caption }), daarna een hint of het vroeger of later was)
 //   cipher – geheime boodschap: { type: 'cipher', title, intro, message, shift, explanation }
 //           (message staat versleuteld: elke letter `shift` plaatsen verder in het alfabet, standaard 7.
 //            Ze draait aan een codewiel tot de boodschap leesbaar wordt; explanation verschijnt dan, standaard "Ontcijferd!")
@@ -75,6 +78,7 @@ import memBenen from '../images/memory-benen.jpg'
 import memDolomieten from '../images/memory-dolomieten.jpg'
 import memMeer from '../images/memory-meer.jpg'
 import memWandel from '../images/memory-wandel.jpg'
+import foodFirst from '../images/food-first-web.jpg'
 import bebe from '../videos/bebe-web.mp4'
 
 // Foto die even verschijnt bij een fout antwoord (bal 3 en 13)
@@ -232,6 +236,19 @@ Op mij woont iets groens dat nooit iets zegt.`,
     intro: 'Er is een geheime boodschap voor jou onderschept… Draai aan het codewiel om hem te ontcijferen!',
     message: 'bal 16 is een zoektocht',
     shift: 7,
+  },
+  18: {
+    type: 'date',
+    image: foodFirst,
+    alt: 'Twee borden met een burger, frietjes en appelmoes op een zwarte tafel met kaarslicht en wijnglazen',
+    caption: "mijn ALLEREERSTE foto van ons 'samen', weet je nog wanneer dit was?",
+    date: '2024-08-05',
+    explanation: 'Juist! Op 5 augustus 2024 📸🍔',
+    wrongs: [
+      { ...slaperig, caption: 'Je bent nog niet goed wakker blijkbaar' },
+      { emoji: '💔', caption: 'Het pakt mij dat je het niet weet' },
+      { emoji: '🐶', caption: 'Zelfs Twix wist dit…' },
+    ],
   },
   24: {
     type: 'letter',

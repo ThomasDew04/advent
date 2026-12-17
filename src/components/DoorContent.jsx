@@ -52,7 +52,7 @@ function PhotoDoor({ image, alt, caption }) {
 }
 
 // Foto die even over het scherm verschijnt bij een fout antwoord. Weg na een paar seconden of met een tik.
-function WrongPopup({ image, alt, caption, onClose }) {
+function WrongPopup({ image, alt, emoji, caption, onClose }) {
   useEffect(() => {
     const t = setTimeout(onClose, 3500)
     return () => clearTimeout(t)
@@ -60,8 +60,8 @@ function WrongPopup({ image, alt, caption, onClose }) {
 
   return createPortal(
     <div className="quiz-oops" onClick={onClose} role="status">
-      <figure className="quiz-oops-card">
-        <img src={image} alt={alt ?? ''} />
+      <figure className={`quiz-oops-card${image ? '' : ' is-text'}`}>
+        {image ? <img src={image} alt={alt ?? ''} /> : emoji && <span className="quiz-oops-emoji">{emoji}</span>}
         {caption && <figcaption>{caption}</figcaption>}
       </figure>
     </div>,
@@ -1293,6 +1293,148 @@ function GuessDoor({ question, since, caption, wrong }) {
   )
 }
 
+// Datum raden: foto met een vraag; een knop opent een kalender waarop ze eender welke dag kan aantikken.
+// Fout: één van de reacties (wrongs, elk even veel kans) verschijnt even, daarna een hint: vroeger of later.
+const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
+const WEEKDAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
+const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+const niceDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${d} ${MONTHS[m - 1]} ${y}`
+}
+
+function DatePickerSheet({ firstYear, tried, onPick, onClose }) {
+  const [now] = useState(() => new Date())
+  const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() })
+  const todayIso = ymd(now.getFullYear(), now.getMonth(), now.getDate())
+  const years = Array.from({ length: now.getFullYear() - firstYear + 1 }, (_, i) => firstYear + i)
+  const days = new Date(view.y, view.m + 1, 0).getDate()
+  const lead = (new Date(view.y, view.m, 1).getDay() + 6) % 7 // maandag eerst
+  const go = (delta) =>
+    setView(({ y, m }) => {
+      const t = y * 12 + m + delta
+      const ny = Math.floor(t / 12)
+      if (ny < firstYear || t > now.getFullYear() * 12 + now.getMonth()) return { y, m }
+      return { y: ny, m: t % 12 }
+    })
+
+  return createPortal(
+    <div className="date-sheet-backdrop" onClick={onClose}>
+      <div className="date-sheet" role="dialog" aria-label="Kies een datum" onClick={(e) => e.stopPropagation()}>
+        <div className="date-sheet-head">
+          <button className="date-nav" onClick={() => go(-1)} aria-label="Vorige maand">
+            ‹
+          </button>
+          <select value={view.m} onChange={(e) => setView((v) => ({ ...v, m: Number(e.target.value) }))} aria-label="Maand">
+            {MONTHS.map((name, i) => (
+              <option key={name} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <select value={view.y} onChange={(e) => setView((v) => ({ ...v, y: Number(e.target.value) }))} aria-label="Jaar">
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          <button className="date-nav" onClick={() => go(1)} aria-label="Volgende maand">
+            ›
+          </button>
+        </div>
+        <div className="date-grid">
+          {WEEKDAYS.map((w) => (
+            <span key={w} className="date-weekday">
+              {w}
+            </span>
+          ))}
+          {Array.from({ length: lead }, (_, i) => (
+            <span key={`x${i}`} />
+          ))}
+          {Array.from({ length: days }, (_, i) => {
+            const iso = ymd(view.y, view.m, i + 1)
+            const future = iso > todayIso
+            return (
+              <button
+                key={iso}
+                className={`date-day${tried.includes(iso) ? ' is-tried' : ''}`}
+                disabled={future}
+                onClick={() => onPick(iso)}
+                aria-label={niceDate(iso)}
+              >
+                {i + 1}
+              </button>
+            )
+          })}
+        </div>
+        <button className="date-sheet-close" onClick={onClose}>
+          Annuleren
+        </button>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+function DateGuessDoor({ image, alt, caption, date, explanation, wrongs = [], firstYear = 2020 }) {
+  const [open, setOpen] = useState(false)
+  const [tried, setTried] = useState([])
+  const [solved, setSolved] = useState(false)
+  const [oops, setOops] = useState(null) // { key, reaction } zolang een reactie in beeld is
+  const last = tried.at(-1)
+  // Strengste hints: de laatste gok vóór en ná de juiste datum
+  const before = tried.filter((d) => d < date).sort().at(-1)
+  const after = tried.filter((d) => d > date).sort()[0]
+
+  const pick = (iso) => {
+    setOpen(false)
+    if (iso === date) {
+      setSolved(true)
+      return
+    }
+    setTried((t) => [...t, iso])
+    if (wrongs.length) setOops({ key: Date.now(), reaction: wrongs[Math.floor(Math.random() * wrongs.length)] })
+  }
+
+  return (
+    <div className="date-door">
+      <figure className="door-photo">
+        <img src={image} alt={alt ?? ''} />
+        {caption && <figcaption>{caption}</figcaption>}
+      </figure>
+
+      {solved ? (
+        <p className="door-quiz-feedback date-solved" role="status">
+          {explanation || `Juist! ${niceDate(date)} 📸`}
+        </p>
+      ) : (
+        <>
+          <button className="answer-submit date-open" onClick={() => setOpen(true)}>
+            📅 {tried.length ? 'Probeer nog eens' : 'Kies de datum'}
+          </button>
+          {last && !oops && (
+            <div className="date-hint" role="status">
+              <p className="date-hint-main">
+                {last < date ? 'Later!' : 'Vroeger!'} ⏳ Het was {last < date ? 'ná' : 'vóór'} {niceDate(last)}.
+              </p>
+              {before && after && (
+                <p className="date-hint-range">
+                  Ergens tussen {niceDate(before)} en {niceDate(after)}
+                </p>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {open && <DatePickerSheet firstYear={firstYear} tried={tried} onPick={pick} onClose={() => setOpen(false)} />}
+      {oops && <WrongPopup key={oops.key} {...oops.reaction} onClose={() => setOops(null)} />}
+      {solved && <Confetti />}
+    </div>
+  )
+}
+
 // Geheime boodschap: de tekst staat versleuteld (elke letter `shift` plaatsen verder in het alfabet).
 // Met het codewiel draait ze de binnenste ring; onder elke geheime letter verschijnt live wat ze nu betekent.
 // Bij de juiste stand wordt de boodschap groen, komt er confetti en gaat het wiel op slot.
@@ -2033,6 +2175,7 @@ const RENDERERS = {
   maze: MazeDoor,
   map: MapQuizDoor,
   cipher: CipherDoor,
+  date: DateGuessDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
