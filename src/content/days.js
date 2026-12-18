@@ -40,6 +40,9 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   hangman – galgje:         { type: 'hangman', title, intro, rounds: [{ word, hint }, …], caption }
+//           (een sneeuwman smelt bij elke foute letter; na 7 fouten mag ze hetzelfde woord opnieuw proberen.
+//            hint is optioneel; accenten en spaties mogen (E vult ook Ë in). caption verschijnt na het laatste woord)
 //   date  – datum raden:        { type: 'date', image, alt, caption, date: 'JJJJ-MM-DD', explanation, wrongs: [...] }
 //           (foto met vraag; een knop opent een kalender. Fout: één willekeurige reactie uit wrongs (foto
 //            { image, alt, caption } of tekst { emoji, caption }), daarna een hint of het vroeger of later was)
@@ -249,6 +252,17 @@ Op mij woont iets groens dat nooit iets zegt.`,
       { emoji: '💔', caption: 'Het pakt mij dat je het niet weet' },
       { emoji: '🐶', caption: 'Zelfs Twix wist dit…' },
     ],
+  },
+  19: {
+    type: 'hangman',
+    title: 'Red de sneeuwman! ⛄',
+    intro: 'Raad het woord, letter per letter. Bij elke fout smelt hij een beetje…',
+    rounds: [
+      { word: 'Dolomieten' },
+      { word: 'Hurghada' },
+      { word: 'Samoëns' },
+    ],
+    caption: 'Alle drie geraden, de sneeuwman is gered! ⛄',
   },
   24: {
     type: 'letter',

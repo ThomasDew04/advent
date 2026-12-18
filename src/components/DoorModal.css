@@ -2261,3 +2261,100 @@
     animation: none;
   }
 }
+
+/* Galgje met smeltende sneeuwman */
+.melt-snowman {
+  display: block;
+  width: min(100%, 270px);
+  margin: 0 auto 12px;
+}
+.melt-part {
+  transition: transform 0.6s ease-in-out, opacity 0.4s;
+}
+.melt-snowman.is-happy {
+  animation: snowman-hop 0.5s ease-in-out 3;
+}
+@keyframes snowman-hop {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.hang-hint {
+  margin: 0 0 12px;
+  font-style: italic;
+}
+.hang-word {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+}
+.hang-part {
+  display: flex;
+  gap: 4px;
+}
+.hang-letter {
+  width: 23px;
+  height: 32px;
+  border-bottom: 3px solid #d4af37;
+  font-size: 1.35rem;
+  font-weight: bold;
+  line-height: 32px;
+}
+.hang-letter.is-missed {
+  border-color: #c0392b;
+}
+.hang-letter.is-won {
+  color: #1e8449;
+  border-color: #1e8449;
+}
+.hang-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.hang-key {
+  flex: 0 1 36px;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 2px solid #d4af37;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #4a2c1c;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  touch-action: manipulation; /* snel tikken mag niet inzoomen */
+  -webkit-tap-highlight-color: transparent;
+}
+.hang-key.is-right {
+  background: #2fd65a;
+  border-color: #1e8449;
+  color: #fff;
+}
+.hang-key.is-wrong {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+.hang-door .answer-submit {
+  margin-top: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .melt-part {
+    transition: none;
+  }
+  .melt-snowman.is-happy {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .melt-snowman {
+    width: min(100%, 215px);
+  }
+  .hang-door .door-quiz-feedback:empty {
+    display: none;
+  }
+}

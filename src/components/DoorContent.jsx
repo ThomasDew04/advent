@@ -1435,6 +1435,162 @@ function DateGuessDoor({ image, alt, caption, date, explanation, wrongs = [], fi
   )
 }
 
+// Galgje met een smeltende sneeuwman: bij elke foute letter verliest hij iets en zakt hij verder in elkaar.
+// Meerdere rondes (rounds: [{ word, hint }]); is hij gesmolten, dan mag ze hetzelfde woord opnieuw proberen.
+const HANG_MAX = 7
+const hangBase = (l) => l.normalize('NFD')[0] // Ë telt als E
+const HANG_KEYS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'] // zoals op een Belgisch toetsenbord
+
+function MeltingSnowman({ wrong, happy }) {
+  const m = wrong / HANG_MAX // 0 = heel, 1 = gesmolten
+  const melted = wrong >= HANG_MAX
+  // Wat eraf valt, ligt daarna op de grond: [vanaf welke fout, plek op de grond]
+  const fall = (n, x, y, deg) => (wrong >= n ? { transform: `translate(${x}px, ${y}px) rotate(${deg}deg)` } : undefined)
+  return (
+    <svg className={`melt-snowman${happy ? ' is-happy' : ''}`} viewBox="0 0 240 200" role="img" aria-label={melted ? 'De sneeuwman is gesmolten' : `Sneeuwman, ${wrong} van de ${HANG_MAX} fouten`}>
+      <rect width="240" height="200" rx="14" fill="#1d2d5a" />
+      <circle cx="206" cy="32" r="14" fill="#fdf3c9" />
+      {[[24, 30], [62, 18], [40, 74], [172, 60], [212, 92], [146, 22], [18, 118], [192, 128]].map(([x, y]) => (
+        <circle key={`${x}-${y}`} cx={x} cy={y} r="2" fill="#fff" opacity="0.8" />
+      ))}
+      <path d="M0 168 Q 60 154 120 164 T 240 160 V 186 Q 240 200 226 200 H 14 Q 0 200 0 186 Z" fill="#eaf2fb" />
+      <ellipse className="melt-part" cx="120" cy="177" rx="82" ry="11" fill="#9fcbe8" style={{ transform: `scale(${m})`, transformOrigin: '120px 177px' }} />
+
+      {/* Armen vallen eerst */}
+      <g className="melt-part" style={{ ...fall(1, -22, 78, -20), transformOrigin: '78px 100px' }}>
+        <path d="M94 106 L 58 88 M70 94 l-4 -12" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </g>
+      <g className="melt-part" style={{ ...fall(2, 22, 78, 20), transformOrigin: '162px 100px' }}>
+        <path d="M146 106 L 182 88 M170 94 l4 -12" stroke="#6b4226" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </g>
+
+      {/* Lijf en hoofd: zakken in elkaar en worden breder */}
+      <g className="melt-part" style={{ transform: `scale(${1 + m * 0.35}, ${1 - m * 0.88})`, transformOrigin: '120px 178px' }}>
+        <circle cx="120" cy="146" r="34" fill="#fff" />
+        <circle cx="120" cy="103" r="26" fill="#fff" />
+        <circle cx="120" cy="65" r="20" fill="#fff" />
+        <path d="M96 168 A 34 34 0 0 0 150 162 A 40 40 0 0 1 96 168 Z" fill="#d3e2f2" />
+        {!melted && (
+          <>
+            <circle cx="113" cy="61" r="2.6" fill="#222" />
+            <circle cx="127" cy="61" r="2.6" fill="#222" />
+            <path d={wrong >= 4 && !happy ? 'M112 77 Q 120 71 128 77' : 'M112 74 Q 120 81 128 74'} stroke="#222" strokeWidth="2" strokeLinecap="round" fill="none" />
+            {[94, 105, 116].map((y) => (
+              <circle key={y} cx="120" cy={y} r="2.6" fill="#222" />
+            ))}
+          </>
+        )}
+        <path className="melt-part" d="M102 80 Q 120 91 138 80 L 138 87 Q 120 98 102 87 Z M130 88 l 9 22 l -9 3 l -6 -22 Z" fill="#c0392b" opacity={wrong >= 3 ? 0 : 1} />
+      </g>
+
+      {/* Sjaal, wortel en hoed blijven achter */}
+      {wrong >= 3 && <path d="M52 184 q 10 -8 20 0 t 20 0" stroke="#c0392b" strokeWidth="7" strokeLinecap="round" fill="none" />}
+      <path
+        className="melt-part"
+        d="M120 65 L 138 69 L 120 71 Z"
+        fill="#e67e22"
+        style={{ transform: wrong >= 5 ? 'translate(36px, 112px)' : `translate(0, ${m * 99}px)` }}
+      />
+      <g className="melt-part" style={{ transform: melted ? 'translate(-4px, 122px) rotate(-10deg)' : `translate(0, ${m * 117}px)`, transformOrigin: '120px 48px' }}>
+        <rect x="98" y="45" width="44" height="6" rx="3" fill="#222" />
+        <rect x="106" y="20" width="28" height="27" rx="2" fill="#222" />
+        <rect x="106" y="38" width="28" height="6" fill="#c0392b" />
+      </g>
+    </svg>
+  )
+}
+
+function HangmanDoor({ intro, rounds, caption }) {
+  const [round, setRound] = useState(0)
+  const [guessed, setGuessed] = useState([])
+  const { word, hint } = rounds[round]
+  const letters = [...word.toUpperCase()].map(hangBase)
+  const wrong = guessed.filter((l) => !letters.includes(l)).length
+  const lost = wrong >= HANG_MAX
+  const won = letters.every((l) => !/[A-Z]/.test(l) || guessed.includes(l))
+  const isLast = round === rounds.length - 1
+  const finished = won && isLast
+
+  const guess = (l) => {
+    if (won || lost) return
+    setGuessed((g) => (g.includes(l) ? g : [...g, l]))
+  }
+
+  // Op een computer mag ze gewoon typen
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return
+      guess(e.key.toUpperCase())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  return (
+    <div className="hang-door">
+      {intro && <p className="door-quiz-question">{intro}</p>}
+      <MeltingSnowman wrong={wrong} happy={won} />
+      <p className="hang-hint">
+        {rounds.length > 1 && <strong>Woord {round + 1}/{rounds.length}</strong>}
+        {hint && `: ${hint}`}
+      </p>
+
+      <div className="hang-word" aria-label={`Woord: ${letters.map((l) => (guessed.includes(l) || l === ' ' ? l : 'streepje')).join(' ')}`}>
+        {word.toUpperCase().split(' ').map((part, w) => (
+          <span key={w} className="hang-part" aria-hidden="true">
+            {[...part].map((l, i) => {
+              const known = !/[A-Z]/.test(hangBase(l)) || guessed.includes(hangBase(l))
+              return (
+                <span key={i} className={`hang-letter${known ? ' is-known' : lost ? ' is-missed' : ''}${won ? ' is-won' : ''}`}>
+                  {known ? l : ''}
+                </span>
+              )
+            })}
+          </span>
+        ))}
+      </div>
+
+      {!won && !lost && (
+        <div className="hang-keys">
+          {HANG_KEYS.map((row) => (
+            <div key={row} className="hang-row">
+              {[...row].map((l) => {
+                const used = guessed.includes(l)
+                return (
+                  <button key={l} className={`hang-key${used ? (letters.includes(l) ? ' is-right' : ' is-wrong') : ''}`} disabled={used} onClick={() => guess(l)}>
+                    {l}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <p className="door-quiz-feedback" role="status">
+        {finished ? caption || 'Alles geraden! ⛄' : won ? 'Juist! De sneeuwman is gered ⛄' : lost ? 'Oei, gesmolten… 💧' : ''}
+      </p>
+      {lost && (
+        <button className="answer-submit" onClick={() => setGuessed([])}>
+          Nieuwe sneeuwman ⛄
+        </button>
+      )}
+      {won && !isLast && (
+        <button
+          className="answer-submit"
+          onClick={() => {
+            setRound((r) => r + 1)
+            setGuessed([])
+          }}
+        >
+          Volgend woord
+        </button>
+      )}
+      {finished && <Confetti />}
+    </div>
+  )
+}
+
 // Geheime boodschap: de tekst staat versleuteld (elke letter `shift` plaatsen verder in het alfabet).
 // Met het codewiel draait ze de binnenste ring; onder elke geheime letter verschijnt live wat ze nu betekent.
 // Bij de juiste stand wordt de boodschap groen, komt er confetti en gaat het wiel op slot.
@@ -2176,6 +2332,7 @@ const RENDERERS = {
   map: MapQuizDoor,
   cipher: CipherDoor,
   date: DateGuessDoor,
+  hangman: HangmanDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
