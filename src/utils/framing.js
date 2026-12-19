@@ -64,7 +64,8 @@ const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)'
 // Het zoomen gebeurt met een CSS-transform op de svg in plaats van elk beeldje de viewBox aan te passen:
 // zo schuift de grafische kaart een kant-en-klaar beeld en moet de browser de scène niet telkens
 // opnieuw tekenen. Tijdens de animatie staat de viewBox op het grootste (uitgezoomde) kader,
-// zodat er nooit lege randen in beeld komen; pas op het einde wordt de echte viewBox gezet.
+// en pas op het einde wordt de echte viewBox gezet. Het ingezoomde kader kan buiten het uitgezoomde vallen:
+// daarom moet de svg tijdens .is-zooming overflow: visible hebben (zie LivingRoom.css).
 export function useViewBox(ref, target, mode, duration = 1600) {
   const current = useRef(null)
   const lastMode = useRef(mode)

@@ -19,6 +19,7 @@
    zodat de browser het beeld niet steeds opnieuw moet tekenen en het zoomen vloeiend blijft. */
 .living-room.is-zooming {
   pointer-events: none;
+  overflow: visible; /* muur en vloer lopen door naast het kader: anders is er rechts van de boom een zwarte strook */
 }
 .living-room.is-zooming * {
   animation-play-state: paused !important;
