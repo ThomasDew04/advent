@@ -40,6 +40,11 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   lovetest – liefdestest:   { type: 'lovetest', title, intro, measurements: [...], early: [...], questions, result, caption }
+//           (ze houdt haar vinger op de scanner; measurements verschijnen een voor een, en wat na
+//            '… ' staat komt even later. early = gemopper als ze te vroeg
+//            loslaat. questions: [{ question, options: [{ label, reply }, …] }], elk antwoord is goed;
+//            disabled: true = grijs en niet aan te klikken. result = de score)
 //   hangman – galgje:         { type: 'hangman', title, intro, rounds: [{ word, hint }, …], caption }
 //           (een sneeuwman smelt bij elke foute letter; na 7 fouten mag ze hetzelfde woord opnieuw proberen.
 //            hint is optioneel; accenten en spaties mogen (E vult ook Ë in). caption verschijnt na het laatste woord)
@@ -263,6 +268,44 @@ Op mij woont iets groens dat nooit iets zegt.`,
       { word: 'Samoëns' },
     ],
     caption: 'Alle drie geraden, de sneeuwman is gered! ⛄',
+  },
+  20: {
+    type: 'lovetest',
+    title: 'De liefdestest 💘',
+    intro: 'Een uiterst wetenschappelijk toestel. Leg je vinger op de scanner en laat niet los.',
+    measurements: [
+      'Ochtendhumeur gedetecteerd… 94%',
+      'Koppigheid… buiten meetbereik',
+      'Deel van het bed in gebruik… 83%',
+      'Kans op gelijk hebben… minimaal',
+      'Luistervermogen… sorry, wat?',
+    ],
+    early: ['Hé, niet loslaten!', 'Geduld… ook niet aanwezig.', 'Dit komt in het verslag.'],
+    questions: [
+      {
+        question: 'Wie heeft er altijd gelijk?',
+        options: [
+          { label: 'Ik', reply: 'Genoteerd. Niet geverifieerd.' },
+          { label: 'Ook ik', reply: 'Een verrassend antwoord. Niet dus.' },
+        ],
+      },
+      {
+        question: 'Hoe grappig is jouw liefje?',
+        options: [
+          { label: 'Heel grappig', reply: 'Dat is juist. Geen verdere vragen.' },
+          { label: 'Mwa', reply: 'Antwoord geweigerd. Opgeslagen als "heel grappig".' },
+        ],
+      },
+      {
+        question: 'Jij hebt nog frietjes, jouw liefje niet meer. Deel je?',
+        options: [
+          { label: 'Natuurlijk', reply: 'Wat ben je toch een engeltje' },
+          { label: 'Nee', disabled: true },
+        ],
+      },
+    ],
+    result: '1007%',
+    caption: 'Toestel defect. Zo’n hoge score was niet voorzien 💥',
   },
   24: {
     type: 'letter',

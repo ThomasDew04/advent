@@ -1591,6 +1591,283 @@ function HangmanDoor({ intro, rounds, caption }) {
   )
 }
 
+// Liefdestest: ze houdt haar vinger op de scanner en de machine toont een voor een haar metingen (measurements).
+// Laat ze te vroeg los, dan pauzeert de scan en moppert de machine (early). Daarna een paar vragen waarop elk
+// antwoord goed is (options: [{ label, reply }]), dan slaat de machine op hol en volgt de uitslag.
+const TEST_STEP_MS = 4250 // zo lang blijft elke meting staan
+const TEST_REVEAL_MS = 1750 // het resultaat (alles na '… ') komt zoveel later dan de tekst ervoor
+const TEST_TICK_MS = 50
+const TEST_OVERLOAD_MS = 4500
+
+function LoveGear({ x, y, r, color, reverse }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <g className={`love-gear${reverse ? ' is-reverse' : ''}`}>
+        <circle r={r} fill="none" stroke={color} strokeWidth="7" pathLength="80" strokeDasharray="5 5" />
+        <circle r={r - 2} fill={color} />
+        <circle r={r * 0.42} fill="#922b21" />
+        <path d={`M0 ${-r + 4} V ${r - 4} M${-r + 4} 0 H ${r - 4}`} stroke="#922b21" strokeWidth="2.5" />
+      </g>
+    </g>
+  )
+}
+
+// Het toestel zelf. children = het scherm en de scanner, die er als HTML bovenop liggen.
+function LoveMachine({ level, state, children }) {
+  // level 0..1 = wijzer en buisje; op hol geslagen schiet de wijzer voorbij het einde
+  const wild = state === 'overload' || state === 'done'
+  const fill = wild ? 1 : level
+  return (
+    <div className={`love-rig is-${state}`}>
+      <svg viewBox="0 0 360 400" aria-hidden="true">
+        {wild &&
+          [[104, 0], [180, 0.6], [252, 0.3], [130, 0.9], [226, 1.1]].map(([x, d]) => (
+            <circle key={x} className="love-smoke" cx={x} cy="52" r="15" fill="#9a9a9a" style={{ animationDelay: `${d}s` }} />
+          ))}
+
+        {/* Schoorsteentjes */}
+        {[104, 252].map((x) => (
+          <g key={x}>
+            <rect x={x - 9} y="44" width="18" height="30" fill="#7d6b52" />
+            <rect x={x - 12} y="40" width="24" height="8" rx="3" fill="#a08a68" />
+          </g>
+        ))}
+        {/* Toeter */}
+        <g className="love-horn">
+          <path d="M66 72 V 52 Q 66 42 56 42 H 44" fill="none" stroke="#b8922a" strokeWidth="7" strokeLinecap="round" />
+          <path d="M48 36 L 14 22 V 62 L 48 48 Z" fill="#d4af37" stroke="#b8922a" strokeWidth="2" strokeLinejoin="round" />
+          <ellipse cx="14" cy="42" rx="6" ry="20" fill="#8a6a1c" />
+        </g>
+        {/* Zwaailicht */}
+        <g>
+          <path className="love-beam" d="M180 46 L 96 8 V 62 Z M180 46 L 264 8 V 62 Z" fill="#ff6b5e" />
+          <path d="M162 62 V 46 A 18 18 0 0 1 198 46 V 62 Z" fill="#e53935" className="love-siren" />
+          <path d="M170 56 V 46 A 10 10 0 0 1 178 37" fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="3" strokeLinecap="round" />
+          <rect x="154" y="60" width="52" height="12" rx="4" fill="#4a2c1c" />
+        </g>
+        {/* Bel */}
+        <g>
+          <path d="M300 72 V 18 Q 300 12 308 12 H 318" fill="none" stroke="#7d6b52" strokeWidth="5" strokeLinecap="round" />
+          <g className="love-bell">
+            <circle cx="320" cy="50" r="5" fill="#8a6a1c" />
+            <path d="M320 14 Q 336 16 337 34 L 342 46 H 298 L 303 34 Q 304 16 320 14 Z" fill="#ffd45c" stroke="#b8922a" strokeWidth="2" />
+          </g>
+        </g>
+
+        {/* Kast, pootjes en hendel */}
+        <rect x="52" y="378" width="40" height="18" rx="5" fill="#4a2c1c" />
+        <rect x="268" y="378" width="40" height="18" rx="5" fill="#4a2c1c" />
+        <g className="love-lever">
+          <path d="M338 300 L 352 254" stroke="#7d6b52" strokeWidth="6" strokeLinecap="round" />
+          <circle cx="352" cy="250" r="8" fill="#e53935" />
+        </g>
+        <rect x="20" y="70" width="320" height="314" rx="26" fill="#922b21" />
+        <rect x="20" y="70" width="320" height="302" rx="26" fill="#c0392b" />
+        <rect x="28" y="78" width="304" height="286" rx="20" fill="none" stroke="#d4af37" strokeWidth="2" />
+
+        {/* Rij kermislampjes */}
+        {Array.from({ length: 12 }, (_, k) => (
+          <circle key={k} className="love-bulb" cx={48 + k * 24} cy="93" r="5.5" fill={MAZE_LIGHTS[k % MAZE_LIGHTS.length]} style={{ animationDelay: `${(k % 3) * -0.2}s` }} />
+        ))}
+
+        {/* Buisje met liefde */}
+        <rect x="42" y="110" width="36" height="78" rx="17" fill="#fff" fillOpacity="0.25" />
+        <clipPath id="love-tube">
+          <rect x="45" y="113" width="30" height="72" rx="14" />
+        </clipPath>
+        <g clipPath="url(#love-tube)">
+          <rect className="love-liquid" x="45" y="113" width="30" height="72" fill="#ff7de9" style={{ transform: `translateY(${(1 - fill) * 66}px)` }} />
+          {[[53, 0], [62, 0.5], [68, 0.9]].map(([x, d]) => (
+            <circle key={x} className="love-bubble" cx={x} cy="182" r="3" fill="#fff" style={{ animationDelay: `${d}s` }} />
+          ))}
+        </g>
+        <rect x="42" y="110" width="36" height="78" rx="17" fill="none" stroke="#d4af37" strokeWidth="4" />
+        <path d="M50 126 V 160" stroke="#fff" strokeOpacity="0.6" strokeWidth="3" strokeLinecap="round" />
+
+        {/* Meter */}
+        <path d="M110 182 A 70 70 0 0 1 250 182 Z" fill="#fffaf0" stroke="#d4af37" strokeWidth="5" strokeLinejoin="round" />
+        <g fill="none" strokeWidth="10">
+          <path d="M126 180 A 54 54 0 0 1 153 133" stroke="#2e86c1" />
+          <path d="M157 131 A 54 54 0 0 1 203 131" stroke="#ffcc00" />
+          <path d="M207 133 A 54 54 0 0 1 234 180" stroke="#e53935" />
+        </g>
+        <g className="love-needle" style={{ transform: `rotate(${wild ? 104 : -80 + level * 150}deg)` }}>
+          <path d="M175 182 L 180 126 L 185 182 Z" fill="#4a2c1c" />
+        </g>
+        <circle cx="180" cy="182" r="9" fill="#4a2c1c" />
+
+        {/* Tandwielen */}
+        <LoveGear x={292} y={130} r={18} color="#d4af37" />
+        <LoveGear x={307} y={167} r={14} color="#e8d5b5" reverse />
+
+        {/* Scherm (de tekst ligt erbovenop) */}
+        <rect x="40" y="200" width="280" height="74" rx="10" fill="#12251a" stroke="#d4af37" strokeWidth="4" />
+
+        {/* Hartslag */}
+        <rect x="42" y="292" width="88" height="46" rx="8" fill="#12251a" stroke="#d4af37" strokeWidth="3" />
+        <path d="M47 316 H 64 L 69 308 L 74 328 L 81 299 L 88 322 L 92 316 H 125" className="love-ecg" pathLength="100" />
+        {[[54, '#7dff6b'], [74, '#ffd84d'], [94, '#4dd2ff'], [114, '#ff7de9']].map(([x, c], k) => (
+          <rect key={x} className="love-bulb" x={x - 7} y="346" width="14" height="9" rx="3" fill={c} style={{ animationDelay: `${k * -0.15}s` }} />
+        ))}
+
+        {/* Radar met een hartje */}
+        <circle cx="272" cy="322" r="31" fill="#12251a" stroke="#d4af37" strokeWidth="3" />
+        <circle cx="272" cy="322" r="19" fill="none" stroke="#2f7a4b" strokeWidth="1.5" />
+        <path d="M241 322 H 303 M272 291 V 353" stroke="#2f7a4b" strokeWidth="1.5" />
+        <g className="love-radar">
+          <path d="M272 322 L 272 293 A 29 29 0 0 1 297 307.5 Z" fill="#7dff6b" fillOpacity="0.45" />
+        </g>
+        <path d={MAZE_HEART} fill="#ff4d6d" transform="translate(283 311)" className="love-bulb" />
+      </svg>
+      {children}
+    </div>
+  )
+}
+
+function LoveTestDoor({ intro, measurements, early = ['Hé, niet loslaten!'], questions = [], result, caption }) {
+  const total = measurements.length * TEST_STEP_MS
+  const [elapsed, setElapsed] = useState(0)
+  const [holding, setHolding] = useState(false)
+  const [drops, setDrops] = useState(0) // hoe vaak ze te vroeg losliet
+  const [step, setStep] = useState(0) // welke vraag
+  const [reply, setReply] = useState(null)
+  const [done, setDone] = useState(false)
+
+  const scanned = elapsed >= total
+  const asking = scanned && step < questions.length
+  const overload = scanned && !asking && !done
+  const scanning = holding && !scanned
+
+  useEffect(() => {
+    if (!scanning) return
+    const t = setInterval(() => setElapsed((e) => Math.min(total, e + TEST_TICK_MS)), TEST_TICK_MS)
+    return () => clearInterval(t)
+  }, [scanning, total])
+
+  useEffect(() => {
+    if (!overload) return
+    const t = setTimeout(() => setDone(true), TEST_OVERLOAD_MS)
+    return () => clearTimeout(t)
+  }, [overload])
+
+  const press = () => !scanned && setHolding(true)
+  const release = () => {
+    if (!holding) return
+    setHolding(false)
+    if (!scanned) setDrops((d) => d + 1)
+  }
+
+  const current = elapsed === 0 ? null : measurements[Math.min(measurements.length - 1, Math.floor(elapsed / TEST_STEP_MS))]
+  const [label, outcome] = scanning && current ? current.split(/(?<=…) /) : []
+  const revealed = elapsed % TEST_STEP_MS >= TEST_REVEAL_MS
+  const level = scanned ? 0.6 + (0.4 * step) / Math.max(1, questions.length) : (0.6 * elapsed) / total
+  const state = done ? 'done' : overload ? 'overload' : scanning ? 'active' : 'idle'
+  // Scherm: kleine statusregel met daaronder de meting of melding
+  const status = done ? 'UITSLAG' : overload ? '!!! ALARM !!!' : asking ? 'ONDERVRAGING' : scanning ? `SCAN ${Math.floor((100 * elapsed) / total)}%` : elapsed ? 'GEPAUZEERD' : 'STAND-BY'
+  const line = done
+    ? result
+    : overload
+      ? 'ERROR ERROR ERROR'
+      : asking
+        ? `Vraag ${step + 1} van ${questions.length}`
+        : scanning
+          ? current
+          : drops > 0
+            ? early[(drops - 1) % early.length]
+            : 'Houd je vinger op de scanner'
+
+  return (
+    <div className="love-door">
+      {intro && !scanned && <p className="door-quiz-question">{intro}</p>}
+      <LoveMachine level={level} state={state}>
+        <div className="love-screen" role="status">
+          <span className="love-status">{status}</span>
+          <span key={line} className="love-line">
+            {outcome ? (
+              <>
+                {label} <span className={`love-outcome${revealed ? ' is-shown' : ''}`}>{outcome}</span>
+              </>
+            ) : (
+              line
+            )}
+          </span>
+        </div>
+        <button
+          className={`love-scanner${scanning ? ' is-holding' : ''}`}
+          disabled={scanned}
+          onPointerDown={(e) => {
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId)
+            } catch {
+              // geen capture: de scan stopt dan ook als de vinger van de knop schuift
+            }
+            press()
+          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if (e.key !== ' ' && e.key !== 'Enter') return
+            e.preventDefault()
+            press()
+          }}
+          onKeyUp={release}
+          onBlur={release}
+          aria-label="Scanner: houd ingedrukt"
+        >
+          <svg viewBox="0 0 60 60" aria-hidden="true">
+            <path
+              d="M18 46 Q 14 36 15 28 A 15 15 0 0 1 45 28 Q 46 38 43 47 M23 49 Q 20 37 21 29 A 9 9 0 0 1 39 29 Q 40 40 37 50 M30 51 Q 27 38 30 29"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+      </LoveMachine>
+
+      {asking && (
+        <div className="love-question" key={step}>
+          <p className="door-quiz-question">{questions[step].question}</p>
+          {reply === null ? (
+            <div className="door-quiz-options">
+              {questions[step].options.map((o) => (
+                <button key={o.label} className="door-quiz-option" disabled={o.disabled} onClick={() => setReply(o.reply)}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <p className="love-reply" role="status">{reply}</p>
+              <button
+                className="answer-submit"
+                onClick={() => {
+                  setReply(null)
+                  setStep((n) => n + 1)
+                }}
+              >
+                {step === questions.length - 1 ? 'Toon de uitslag' : 'Volgende vraag'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {overload && <p className="love-reply">Uitslag berekenen… wacht… dit klopt niet…</p>}
+      {done && (
+        <div className="love-result" role="status">
+          <p className="love-score">{result}</p>
+          <p>{caption}</p>
+        </div>
+      )}
+      {done && <Confetti />}
+    </div>
+  )
+}
+
 // Geheime boodschap: de tekst staat versleuteld (elke letter `shift` plaatsen verder in het alfabet).
 // Met het codewiel draait ze de binnenste ring; onder elke geheime letter verschijnt live wat ze nu betekent.
 // Bij de juiste stand wordt de boodschap groen, komt er confetti en gaat het wiel op slot.
@@ -2333,6 +2610,7 @@ const RENDERERS = {
   cipher: CipherDoor,
   date: DateGuessDoor,
   hangman: HangmanDoor,
+  lovetest: LoveTestDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
