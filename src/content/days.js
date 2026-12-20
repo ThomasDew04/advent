@@ -40,6 +40,9 @@
 //           (het slot hangt voor de geblurde foto; draai de wieltjes en druk op de knop. Fout: het slot schudt.
 //            Juist: het slot springt open en valt weg, de foto wordt scherp en caption verschijnt;
 //            zonder hint geen hint-tekstje)
+//   claw  – grijpmachine:      { type: 'claw', title, intro, image, alt, caption }
+//           (poging 1 en 2 mislukken altijd; vanaf poging 3 wint ze als ze op het groene dinootje mikt.
+//            Daarna verschijnt de foto met caption. De 3D-machine zelf staat in src/claw/)
 //   lovetest – liefdestest:   { type: 'lovetest', title, intro, measurements: [...], early: [...], questions, result, caption }
 //           (ze houdt haar vinger op de scanner; measurements verschijnen een voor een, en wat na
 //            '… ' staat komt even later. early = gemopper als ze te vroeg
@@ -81,6 +84,7 @@ import strand from '../images/strand-web.jpg'
 import varenna from '../images/varenna-web.jpg'
 import sint from '../images/sint.jpg'
 import kerst from '../images/kerst-web.jpg'
+import yoshi from '../images/yoshi-web.jpg'
 import memZee from '../images/memory-zee.jpg'
 import memBenen from '../images/memory-benen.jpg'
 import memDolomieten from '../images/memory-dolomieten.jpg'
@@ -306,6 +310,14 @@ Op mij woont iets groens dat nooit iets zegt.`,
     ],
     result: '1007%',
     caption: 'Toestel defect. Zo’n hoge score was niet voorzien 💥',
+  },
+  21: {
+    type: 'claw',
+    title: 'Grijpmachine 🕹️',
+    intro: 'Pak het groene dinootje. Makkelijk, toch? De machine werkt op kusjes.',
+    image: yoshi,
+    alt: 'Jouw liefje in een witte coltrui met een groene Yoshi-knuffel, voor een rij grijpmachines',
+    caption: 'De eerste en waarschijnlijk ook laatste keer dat dit lukte haha. Kunnen we ook even stilstaan bij hoe cool dit gemaakt is? Hier zit veel tijd in haha.. oeps',
   },
   24: {
     type: 'letter',

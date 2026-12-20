@@ -2651,3 +2651,159 @@
     animation: none;
   }
 }
+
+/* Grijpmachine (3D, zie src/claw/) */
+.door-card.door-card--claw {
+  width: min(100%, 540px);
+  padding: 18px 18px 16px;
+}
+.door-card--claw h2 {
+  margin: 0 0 8px;
+  font-size: 1.7rem;
+}
+.door-card--claw .door-body {
+  margin-bottom: 12px;
+}
+.claw-stage {
+  position: relative;
+  height: min(48vh, 560px);
+  height: min(48dvh, 560px);
+  border-radius: 16px;
+  overflow: hidden;
+  /* Wazige kermislichtjes achter de machine */
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 190, 90, 0.55) 0 14px, transparent 26px),
+    radial-gradient(circle at 88% 12%, rgba(255, 90, 150, 0.5) 0 18px, transparent 32px),
+    radial-gradient(circle at 94% 46%, rgba(90, 190, 255, 0.45) 0 12px, transparent 24px),
+    radial-gradient(circle at 5% 52%, rgba(200, 120, 255, 0.45) 0 16px, transparent 30px),
+    radial-gradient(circle at 78% 88%, rgba(255, 210, 110, 0.4) 0 10px, transparent 22px),
+    radial-gradient(circle at 10% 90%, rgba(255, 90, 120, 0.4) 0 12px, transparent 24px),
+    radial-gradient(ellipse at 50% 40%, #4b2460, #1a0d2b 75%);
+  box-shadow: 0 0 0 3px #d4af37;
+}
+.claw-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.claw-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.claw-stage.is-flash::after {
+  opacity: 1;
+  transition: opacity 0.35s ease-in 0.45s;
+}
+.claw-kiss {
+  position: absolute;
+  left: 50%;
+  bottom: -30px;
+  font-size: 3rem;
+  animation: claw-kiss 0.9s cubic-bezier(0.3, 0, 0.4, 1) forwards;
+}
+.claw-message {
+  display: grid;
+  place-items: center;
+  min-height: 2.7em; /* twee regels, zodat de knoppen niet verspringen */
+  margin: 8px 0 6px;
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.35;
+}
+.claw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  height: 96px;
+}
+.claw-stick {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #2a0a18 0 30%, transparent 31%),
+    radial-gradient(circle at 35% 30%, #a02650, #5e1030);
+  box-shadow: inset 0 0 0 4px #d4af37, inset 0 4px 12px rgba(0, 0, 0, 0.5);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.claw-stick:active {
+  cursor: grabbing;
+}
+.claw-knob {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffb3c1, #ff1f4b 45%, #a3062b);
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45);
+}
+.claw-grab,
+.claw-wide {
+  border: 0;
+  color: #fff;
+  font: bold 1.1rem Georgia, 'Times New Roman', serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.claw-grab {
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 28%, #ff8fa0, #e3163c 50%, #9d0626);
+  box-shadow: 0 0 0 4px #d4af37, 0 6px 0 4px #7a5a10;
+}
+.claw-grab:not(:disabled) {
+  animation: claw-glow 1.1s ease-in-out infinite alternate;
+}
+.claw-grab:active:not(:disabled) {
+  transform: translateY(4px);
+}
+.claw-wide {
+  height: 56px;
+  margin: 20px 0;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: #c0392b;
+}
+.claw-grab:disabled,
+.claw-wide:disabled,
+.claw-stick[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.claw-photo {
+  animation: fade-in 0.6s ease;
+}
+@keyframes claw-glow {
+  to {
+    filter: brightness(1.25) drop-shadow(0 0 8px #ff5d73);
+  }
+}
+@keyframes claw-kiss {
+  40% {
+    transform: translate(-40%, -190px) scale(1.5) rotate(-20deg);
+  }
+  100% {
+    transform: translate(40px, -95px) scale(0.1) rotate(40deg);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claw-grab:not(:disabled),
+  .claw-photo {
+    animation: none;
+  }
+}

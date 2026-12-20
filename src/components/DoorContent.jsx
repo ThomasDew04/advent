@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SHOE_VIEWBOX, ShoeArt } from './Shoe.jsx'
 import { isTouch, reducedMotion } from '../utils/framing.js'
+import { playSound } from '../audio/clawSounds.js'
 import { MAP_H, MAP_REGIONS, MAP_RIVERS, MAP_ROADS, MAP_W, mapPoint } from '../content/flanders-map.js'
 import { getDraft, isLetterRead, markLetterRead, markSent, saveDraft, sendCapsule, sentCount } from '../utils/capsule.js'
 
@@ -2590,6 +2591,153 @@ function MazeDoor({ intro, size = 7, seed = 14, length = [19, 25], branching = 0
   )
 }
 
+// Grijpmachine in 3D. Poging 1 en 2 mislukken altijd, vanaf poging 3 wint ze met het groene dinootje.
+// Alles wat beweegt zit in src/claw/clawMachine.js; dat wordt pas geladen als dit kaartje opengaat.
+const CLAW_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+function ClawDoor({ intro, image, alt, caption }) {
+  // load | coin (wacht op een kus) | busy | play | won | flash | open
+  const [phase, setPhase] = useState('load')
+  const [started, setStarted] = useState(false)
+  const [tries, setTries] = useState(0)
+  const [message, setMessage] = useState('')
+  const [target, setTarget] = useState(null)
+  const [kiss, setKiss] = useState(false)
+  const [knob, setKnob] = useState([0, 0])
+  const canvasRef = useRef(null)
+  const machine = useRef(null)
+
+  useEffect(() => {
+    let alive = true
+    import('../claw/clawMachine.js')
+      .then(({ createClawMachine }) => {
+        if (!alive) return
+        machine.current = createClawMachine(canvasRef.current, { onTarget: setTarget, reduced: reducedMotion() })
+        setPhase('coin')
+      })
+      .catch(() => {
+        // Geen 3D of geen verbinding: dan krijgt ze haar prijs gewoon
+        if (!alive) return
+        setMessage('De machine is stuk, maar je prijs ligt al klaar!')
+        setPhase('won')
+      })
+    return () => {
+      alive = false
+      machine.current?.dispose()
+      machine.current = null
+    }
+  }, [])
+
+  const start = async () => {
+    setPhase('busy')
+    setKiss(true)
+    playSound('kiss')
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    setKiss(false)
+    setStarted(true)
+    await machine.current?.start(setMessage)
+    setPhase('play')
+  }
+
+  const steer = (x, z) => {
+    setKnob([x, z])
+    machine.current?.steer(x, z)
+  }
+
+  const grab = async () => {
+    if (phase !== 'play') return
+    setPhase('busy')
+    setKnob([0, 0])
+    setTries(tries + 1)
+    const won = await machine.current.grab(tries + 1, setMessage)
+    setPhase(won ? 'won' : 'play')
+  }
+
+  const open = async () => {
+    setPhase('flash')
+    await machine.current?.open()
+    setPhase('open')
+  }
+
+  const drag = (e) => {
+    if (phase !== 'play' || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const box = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - box.left - box.width / 2) / (box.width * 0.36)
+    const z = (e.clientY - box.top - box.height / 2) / (box.height * 0.36)
+    const length = Math.max(1, Math.hypot(x, z))
+    steer(x / length, z / length)
+  }
+
+  if (phase === 'open')
+    return (
+      <>
+        <div className="claw-photo">
+          <PhotoDoor image={image} alt={alt} caption={caption} />
+        </div>
+        <Confetti />
+      </>
+    )
+
+  return (
+    <div className="claw-door">
+      <div className={`claw-stage${phase === 'flash' ? ' is-flash' : ''}`}>
+        <canvas
+          ref={canvasRef}
+          data-target={target ?? ''}
+          role="img"
+          aria-label="Grijpmachine vol knuffels, met in het midden een groen dinootje"
+        />
+        {kiss && (
+          <span className="claw-kiss" aria-hidden="true">
+            💋
+          </span>
+        )}
+      </div>
+      <p className="claw-message" role="status">
+        {message || (phase === 'load' ? 'De machine wordt binnengerold…' : intro)}
+      </p>
+      {phase === 'won' || phase === 'flash' ? (
+        <button className="claw-wide" onClick={open} disabled={phase === 'flash'}>
+          Knuffel je prijs 💚
+        </button>
+      ) : !started ? (
+        <button className="claw-wide" onClick={start} disabled={phase !== 'coin'}>
+          Werp een kus in 💋
+        </button>
+      ) : (
+        <div className="claw-controls">
+          <div
+            className="claw-stick"
+            role="application"
+            tabIndex={0}
+            aria-label="Joystick: sleep, of gebruik de pijltjestoetsen"
+            aria-disabled={phase !== 'play'}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              drag(e)
+            }}
+            onPointerMove={drag}
+            onLostPointerCapture={() => steer(0, 0)}
+            onKeyDown={(e) => {
+              if (!CLAW_KEYS[e.key]) return
+              e.preventDefault()
+              if (phase === 'play') steer(...CLAW_KEYS[e.key])
+            }}
+            onKeyUp={() => steer(0, 0)}
+            onBlur={() => steer(0, 0)}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span className="claw-knob" style={{ transform: `translate(${knob[0] * 22}px, ${knob[1] * 22}px)` }} />
+          </div>
+          <button className="claw-grab" onClick={grab} disabled={phase !== 'play'}>
+            GRIJP!
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -2611,6 +2759,7 @@ const RENDERERS = {
   date: DateGuessDoor,
   hangman: HangmanDoor,
   lovetest: LoveTestDoor,
+  claw: ClawDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {
