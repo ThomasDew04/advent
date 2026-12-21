@@ -43,6 +43,12 @@
 //   claw  – grijpmachine:      { type: 'claw', title, intro, image, alt, caption }
 //           (poging 1 en 2 mislukken altijd; vanaf poging 3 wint ze als ze op het groene dinootje mikt.
 //            Daarna verschijnt de foto met caption. De 3D-machine zelf staat in src/claw/)
+//   snowglobe – sneeuwbol:   { type: 'snowglobe', title, intro, image, alt, photo, photoAlt, caption }
+//           (image = vierkante uitsnede in de bol, eerst helemaal ondergesneeuwd; vegen, tikken of de gsm schudden
+//            jaagt de sneeuw op. Is hij weg, dan verschijnt na een paar tellen vanzelf de volle foto `photo` met caption)
+//   axe   – bijlwerpen:         { type: 'axe', title, intro, images: [{ image, alt }, …], caption }
+//           (5 bijlen: 3 op de roos (5/3/2/1 punten), 2 op zwevende hartjes (3, het gouden 5). Tik of druk op
+//            Gooi! als het vizier goed staat. Daarna de score, en de foto's (als polaroids) met caption)
 //   lovetest – liefdestest:   { type: 'lovetest', title, intro, measurements: [...], early: [...], questions, result, caption }
 //           (ze houdt haar vinger op de scanner; measurements verschijnen een voor een, en wat na
 //            '… ' staat komt even later. early = gemopper als ze te vroeg
@@ -85,6 +91,10 @@ import varenna from '../images/varenna-web.jpg'
 import sint from '../images/sint.jpg'
 import kerst from '../images/kerst-web.jpg'
 import yoshi from '../images/yoshi-web.jpg'
+import mountainGlobe from '../images/mountainn-globe.jpg'
+import mountain from '../images/mountainn-web.jpg'
+import bijl1 from '../images/bijl1-web.jpg'
+import bijl2 from '../images/bijl2-web.jpg'
 import memZee from '../images/memory-zee.jpg'
 import memBenen from '../images/memory-benen.jpg'
 import memDolomieten from '../images/memory-dolomieten.jpg'
@@ -318,6 +328,26 @@ Op mij woont iets groens dat nooit iets zegt.`,
     image: yoshi,
     alt: 'Jouw liefje in een witte coltrui met een groene Yoshi-knuffel, voor een rij grijpmachines',
     caption: 'De eerste en waarschijnlijk ook laatste keer dat dit lukte haha. Kunnen we ook even stilstaan bij hoe cool dit gemaakt is? Hier zit veel tijd in haha.. oeps',
+  },
+  22: {
+    type: 'snowglobe',
+    title: 'Sneeuwbol ❄️',
+    intro: 'Er zit iets moois in deze sneeuwbol, maar het is helemaal ondergesneeuwd. Schud maar eens!',
+    image: mountainGlobe,
+    alt: 'Wij twee dicht tegen elkaar op een groene berghelling met dennenbomen',
+    photo: mountain,
+    photoAlt: 'Wij twee op een groene berghelling, met daarachter de grote grijze bergtoppen van de Dolomieten',
+    caption: 'Mijn outfit was hier zo matchende met de omgeving omg slayy 💅',
+  },
+  23: {
+    type: 'axe',
+    title: 'Bijlwerpen 🪓',
+    intro: 'Weet je nog, de bijlwerpzaal? Tik als het vizier goed staat!',
+    images: [
+      { image: bijl1, alt: 'Bijlwerpen naar een houten schijf vol geprojecteerde hartjes' },
+      { image: bijl2, alt: 'Bijlwerpen naar een houten schijf met groene ringen' },
+    ],
+    caption: 'Tijd voor een revanche in het echt? 🪓',
   },
   24: {
     type: 'letter',

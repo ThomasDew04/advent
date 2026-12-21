@@ -2738,6 +2738,862 @@ function ClawDoor({ intro, image, alt, caption }) {
   )
 }
 
+// Sneeuwbol: de foto zit onder een dik pak sneeuw. Schudden (vegen, tikken of de gsm zelf schudden)
+// jaagt de sneeuw op tot je erdoor kan kijken; daarna dwarrelt alles rustig naar beneden.
+const GLOBE_FLAKES = 650
+const GLOBE_SHAKE = 40 // hoeveel "schud" er nodig is tot de sneeuw helemaal weg is
+
+function paintGlobeCover(size) {
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  const g = ctx.createRadialGradient(size * 0.45, size * 0.4, size * 0.1, size / 2, size / 2, size * 0.6)
+  g.addColorStop(0, '#ffffff')
+  g.addColorStop(1, '#dfe9f6')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, size, size)
+  const n = Math.round((size * size) / 70)
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = Math.random() < 0.45 ? 'rgba(170, 192, 222, 0.3)' : 'rgba(255, 255, 255, 0.95)'
+    ctx.beginPath()
+    ctx.arc(Math.random() * size, Math.random() * size, (0.6 + Math.random() * 2) * (size / 600), 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return c
+}
+
+function SnowGlobeDoor({ intro, image, alt, photo, photoAlt, caption }) {
+  // snow (ondergesneeuwd) | settling (sneeuw weg, dwarrelt nog) | inside (volle foto)
+  const [phase, setPhase] = useState('snow')
+  // iPhone vraagt eerst toestemming voor de bewegingssensor: 'ask' | 'on' | 'no'
+  const [motion, setMotion] = useState(() =>
+    typeof window.DeviceMotionEvent?.requestPermission === 'function' && isTouch() ? 'ask' : 'on',
+  )
+  const glassRef = useRef(null)
+  const canvasRef = useRef(null)
+  const shakerRef = useRef(null)
+  const sim = useRef(null)
+  const phaseRef = useRef('snow')
+  const go = (p) => {
+    phaseRef.current = p
+    setPhase(p)
+  }
+
+  useEffect(() => {
+    const glass = glassRef.current
+    const canvas = canvasRef.current
+    const ctx = canvas.getContext('2d')
+    const reduced = reducedMotion()
+    const s = {
+      size: 0,
+      dpr: 1,
+      cover: 1,
+      energy: 0,
+      agit: 0, // hoe hard het water nog kolkt; zakt vanzelf weer uit
+      swirl: 1,
+      flakes: [],
+      coverArt: null,
+      wobble: { x: 0, y: 0, vx: 0, vy: 0 },
+    }
+    // Schudden: de bol beweegt mee, het water gaat kolken en elk vlokje krijgt zijn eigen duw
+    s.shake = (dx, dy, strength) => {
+      if (!s.size) return
+      const sc = s.size / 300
+      s.wobble.vx += dx * 9
+      s.wobble.vy += dy * 9
+      s.agit = Math.min(1.4, s.agit + strength * 0.3)
+      if (Math.abs(dx) > 4) s.swirl = Math.sign(dx)
+      for (const f of s.flakes) {
+        if (Math.random() > 0.35 + strength * 0.6) continue
+        const a = Math.random() * Math.PI * 2
+        const m = (30 + Math.random() * 150) * strength * sc
+        f.vx += Math.cos(a) * m - dx * 3 * sc
+        f.vy += Math.sin(a) * m - dy * 3 * sc - (f.rest ? (60 + Math.random() * 140) * strength * sc : 0)
+        f.rest = false
+      }
+      if (phaseRef.current !== 'snow') return
+      s.energy += strength
+      s.cover = Math.max(0, 1 - s.energy / GLOBE_SHAKE)
+      if (s.cover === 0) {
+        playSound('open')
+        go('settling')
+        s.timer = setTimeout(() => go('inside'), 3500)
+      }
+    }
+    sim.current = s
+
+    const resize = () => {
+      const size = glass.clientWidth
+      if (!size) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = canvas.height = Math.round(size * dpr)
+      const old = s.size
+      s.size = size
+      s.dpr = dpr
+      s.coverArt = paintGlobeCover(Math.round(size * dpr))
+      if (!old) {
+        // Begin: alle vlokjes liggen als een laagje op de bodem van de bol
+        const R = size / 2
+        s.flakes = Array.from({ length: GLOBE_FLAKES }, () => {
+          const r = 0.8 + Math.random() ** 1.6 * 2.8
+          const floor = size * (0.83 + Math.random() * 0.06)
+          const half = Math.sqrt(Math.max(0, R * R - (floor - R) ** 2)) - r - 2
+          return {
+            x: R + (Math.random() * 2 - 1) * half,
+            y: floor,
+            vx: 0,
+            vy: 0,
+            r,
+            floor,
+            layer: r < 1.5 ? 0 : r < 2.4 ? 1 : 2,
+            rest: true,
+            t: Math.random() * 10,
+            p1: Math.random() * 6.3,
+            p2: Math.random() * 6.3,
+          }
+        })
+      } else {
+        const k = size / old
+        for (const f of s.flakes) {
+          f.x *= k
+          f.y *= k
+          f.floor *= k
+        }
+      }
+    }
+    resize()
+    const ro = new ResizeObserver(resize)
+    ro.observe(glass)
+
+    let raf = 0
+    let last = performance.now()
+    const tick = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05)
+      last = now
+      const { size, dpr } = s
+      const R = size / 2
+      const sc = size / 300
+      const T = now / 1000
+      // De bol veert terug naar zijn plek
+      const w = s.wobble
+      w.vx += (-w.x * 220 - w.vx * 14) * dt
+      w.vy += (-w.y * 220 - w.vy * 14) * dt
+      w.x += w.vx * dt
+      w.y += w.vy * dt
+      if (shakerRef.current) {
+        shakerRef.current.style.transform = reduced
+          ? ''
+          : `translate(${w.x.toFixed(1)}px, ${w.y.toFixed(1)}px) rotate(${(w.x * 0.35).toFixed(2)}deg)`
+      }
+
+      s.agit *= Math.exp(-0.55 * dt)
+      const A = s.agit
+      const drag = Math.exp(-1.4 * dt)
+      for (const f of s.flakes) {
+        f.t += dt
+        if (f.rest) continue
+        // Kolkend water: wervelingen die over de hele bol verschillen, plus één grote draaikolk
+        const px = f.x / size
+        const py = f.y / size
+        const fx = Math.sin(py * 9 + T * 1.3 + f.p1) + 0.6 * Math.sin((px + py) * 13 - T * 0.8)
+        const fy = Math.cos(px * 9 - T * 1.1 + f.p2) + 0.6 * Math.cos((px - py) * 12 + T * 0.9)
+        const ox = (f.x - R) / R
+        const oy = (f.y - R) / R
+        f.vx += (fx * 170 - oy * 90 * s.swirl) * sc * A * dt
+        f.vy += (fy * 170 + ox * 90 * s.swirl) * sc * A * dt
+        // Zwaartekracht: grote vlokken zakken sneller; zolang het kolkt zweven ze bijna
+        f.vy += (18 + f.r * 12) * sc * (1 - Math.min(A, 1) * 0.7) * dt
+        f.vx *= drag
+        f.vy *= drag
+        // Fladderen zoals een echt vlokje
+        f.x += (f.vx + Math.sin(f.t * 2.3 + f.p1) * f.r * 4 * sc) * dt
+        f.y += f.vy * dt
+
+        // Tegen het glas: zacht terugkaatsen
+        const dx = f.x - R
+        const dy = f.y - R
+        const d = Math.hypot(dx, dy)
+        const max = R - f.r - 1
+        if (d > max) {
+          const nx = dx / d
+          const ny = dy / d
+          f.x = R + nx * max
+          f.y = R + ny * max
+          const vn = f.vx * nx + f.vy * ny
+          if (vn > 0) {
+            f.vx = (f.vx - vn * nx) * 0.9 - vn * nx * 0.3
+            f.vy = (f.vy - vn * ny) * 0.9 - vn * ny * 0.3
+          }
+        }
+        // Op de bodem: blijft liggen zodra het water rustig is
+        if (f.y >= f.floor) {
+          f.y = f.floor
+          if (f.vy > 0) f.vy *= -0.15
+          f.vx *= 0.85
+          if (A < 0.3 && Math.abs(f.vx) < 20 * sc) {
+            f.rest = true
+            f.vx = f.vy = 0
+          }
+        }
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, size, size)
+      if (s.cover > 0.001 && s.coverArt) {
+        ctx.globalAlpha = Math.min(1, s.cover * 1.7)
+        ctx.drawImage(s.coverArt, 0, 0, size, size)
+        ctx.globalAlpha = 1
+      }
+      // Kleine vlokjes lijken verder weg: iets doorzichtiger
+      ctx.shadowColor = 'rgba(120, 140, 170, 0.6)'
+      ctx.shadowBlur = 2
+      ;[0.55, 0.8, 0.97].forEach((alpha, layer) => {
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`
+        ctx.beginPath()
+        for (const f of s.flakes) {
+          if (f.layer !== layer) continue
+          ctx.moveTo(f.x + f.r, f.y)
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
+        }
+        ctx.fill()
+      })
+      ctx.shadowBlur = 0
+
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(s.timer)
+      ro.disconnect()
+      sim.current = null
+    }
+  }, [])
+
+  const shake = (dx, dy, strength) => sim.current?.shake(dx, dy, strength)
+
+  const drag = useRef(null)
+  const onPointerDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { x: e.clientX, y: e.clientY, moved: 0 }
+  }
+  const onPointerMove = (e) => {
+    const d = drag.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    d.x = e.clientX
+    d.y = e.clientY
+    const dist = Math.hypot(dx, dy)
+    d.moved += dist
+    if (dist > 2) shake(Math.max(-12, Math.min(12, dx)), Math.max(-12, Math.min(12, dy)), Math.min(dist / 40, 0.6))
+  }
+  const onPointerUp = () => {
+    const d = drag.current
+    drag.current = null
+    // Een tik zonder vegen is ook een schudje
+    if (d && d.moved < 8) shake((Math.random() - 0.5) * 8, -6, 0.9)
+  }
+
+  // Echt schudden met de gsm. Android: werkt meteen; iPhone: eerst toestemming via een knop.
+  useEffect(() => {
+    if (typeof window.DeviceMotionEvent === 'undefined' || !isTouch() || motion !== 'on') return
+    let lastShake = 0
+    const onMotion = (e) => {
+      const a = e.acceleration
+      if (!a || a.x == null) return
+      const m = Math.hypot(a.x, a.y, a.z ?? 0)
+      const now = performance.now()
+      if (m < 7 || now - lastShake < 90) return
+      lastShake = now
+      sim.current?.shake(-a.x * 0.8, a.y * 0.8, Math.min(m / 25, 1))
+    }
+    window.addEventListener('devicemotion', onMotion)
+    return () => window.removeEventListener('devicemotion', onMotion)
+  }, [motion])
+
+  const askMotion = async () => {
+    try {
+      const answer = await window.DeviceMotionEvent.requestPermission()
+      setMotion(answer === 'granted' ? 'on' : 'no')
+    } catch {
+      setMotion('no')
+    }
+  }
+
+  if (phase === 'inside') {
+    return (
+      <div className="globe-inside">
+        <Confetti />
+        <PhotoDoor image={photo ?? image} alt={photoAlt ?? alt} caption={caption} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="globe-door">
+      {intro && <p className="globe-intro">{intro}</p>}
+      <div className="globe" ref={shakerRef}>
+        <div
+          className="globe-glass"
+          ref={glassRef}
+          role="button"
+          tabIndex={0}
+          aria-label="Sneeuwbol: veeg erover of tik erop om te schudden"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (drag.current = null)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return
+            e.preventDefault()
+            shake((Math.random() - 0.5) * 10, -6, 1.2)
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <img src={image} alt={phase === 'snow' ? '' : alt} draggable="false" />
+          <canvas ref={canvasRef} aria-hidden="true" />
+          <span className="globe-shine" aria-hidden="true" />
+        </div>
+        <div className="globe-base" aria-hidden="true" />
+      </div>
+      <p className="globe-hint">{phase === 'snow' ? 'Veeg heen en weer over de bol, of tik erop' : '\u00a0'}</p>
+      {phase === 'snow' && motion === 'ask' && (
+        <button className="globe-button is-ghost" onClick={askMotion}>
+          📱 Schud met je gsm
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Bijlwerpen: een houten schijf met geprojecteerde doelen, zoals in de bijlwerpzaal.
+// Een vizier zweeft over de schijf; tik op het juiste moment en de bijl vliegt erheen.
+// Bijl 1-3: de roos (ringen), bijl 4-5: hartjes schieten.
+const AXE_CX = 180
+const AXE_CY = 210
+const AXE_BOARD = { x: 95, y: 110, w: 170, h: 200 }
+const AXE_RINGS = [
+  [16, 5],
+  [36, 3],
+  [56, 2],
+  [78, 1],
+]
+const AXE_ROUNDS = ['rings', 'rings', 'rings', 'hearts', 'hearts']
+const AXE_HAND = { x: 214, y: 402, rot: -12, scale: 1.25 }
+const AXE_HEARTS = [
+  { dx: -46, dy: -52, s: 34, color: '#ff5fa2', points: 3 },
+  { dx: 46, dy: -48, s: 32, color: '#ffd23f', points: 3 },
+  { dx: -46, dy: 50, s: 32, color: '#7cf0ff', points: 3 },
+  { dx: 46, dy: 54, s: 34, color: '#c6f432', points: 3 },
+  { dx: 0, dy: 0, s: 22, color: '#ffb02e', points: 5, gold: true },
+]
+// Vaste "willekeur" voor de planken en krassen, zodat de schijf er altijd hetzelfde uitziet
+const axeRand = (n) => {
+  const x = Math.sin(n * 91.7 + 13.3) * 43758.5453
+  return x - Math.floor(x)
+}
+const AXE_SCRATCHES = Array.from({ length: 26 }, (_, i) => {
+  const x = AXE_BOARD.x + 8 + axeRand(i) * (AXE_BOARD.w - 16)
+  const y = AXE_BOARD.y + 8 + axeRand(i + 50) * (AXE_BOARD.h - 16)
+  const a = (axeRand(i + 99) - 0.5) * 1.6
+  const l = 5 + axeRand(i + 7) * 9
+  return { x1: x - Math.cos(a) * l, y1: y - Math.sin(a) * l, x2: x + Math.cos(a) * l, y2: y + Math.sin(a) * l }
+})
+
+const axeReticle = (T, sp) => ({
+  x: AXE_CX + 84 * Math.sin(T * 1.7 * sp) + 6 * Math.sin(T * 5.3),
+  y: AXE_CY + 74 * Math.sin(T * 2.3 * sp + 0.8) + 6 * Math.cos(T * 4.7),
+})
+const axeHeartPos = (h, i, T) => ({
+  x: AXE_CX + h.dx + (h.gold ? 40 * Math.sin(T * 1.5) : 8 * Math.sin(T * 0.9 + i * 1.7)),
+  y: AXE_CY + h.dy + (h.gold ? 10 * Math.sin(T * 2.6) : 7 * Math.cos(T * 1.1 + i * 2.3)),
+})
+const heartPath = (s) =>
+  `M0 ${0.42 * s} C ${-0.95 * s} ${-0.12 * s} ${-0.5 * s} ${-0.85 * s} 0 ${-0.38 * s} C ${0.5 * s} ${-0.85 * s} ${0.95 * s} ${-0.12 * s} 0 ${0.42 * s} Z`
+const axeTransform = (x, y, rot, scale) =>
+  `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)}) translate(35 4)`
+
+function AxeArt() {
+  return (
+    <g>
+      <rect x="-4.5" y="-10" width="9" height="96" rx="3.5" fill="#2f6fd6" />
+      <rect x="-4.5" y="-10" width="3" height="96" rx="1.5" fill="#6d9cf5" opacity="0.8" />
+      {[60, 66, 72, 78].map((y) => (
+        <line key={y} x1="-4.5" y1={y} x2="4.5" y2={y + 3} stroke="#1d4a9e" strokeWidth="1.6" />
+      ))}
+      <path
+        d="M6 -15 L-12 -14 Q-22 -22 -33 -27 Q-39 -4 -33 19 Q-22 14 -12 7 L6 7 Z"
+        fill="url(#axeSteel)"
+        stroke="#4a5361"
+        strokeWidth="1"
+      />
+      <path d="M-33 -27 Q-39 -4 -33 19" fill="none" stroke="#f4f7fb" strokeWidth="2.6" />
+      <rect x="5" y="-15" width="6" height="22" rx="2" fill="#5d6673" />
+      <circle cx="0" cy="-4" r="2.2" fill="#2b3038" />
+    </g>
+  )
+}
+
+function AxeDoor({ intro, images = [], caption }) {
+  // aim | fly | switch (naar de hartjesronde) | done | photos
+  const [phase, setPhase] = useState('aim')
+  const [throws, setThrows] = useState([]) // { x, y, rot, score, label, stuck }
+  const [popped, setPopped] = useState([])
+  const [fx, setFx] = useState([])
+  const [hit, setHit] = useState(0)
+  const [round, setRound] = useState('rings') // rings | hearts
+  const phaseRef = useRef('aim')
+  const reticleRef = useRef(null)
+  const flyRef = useRef(null)
+  const heartRefs = useRef([])
+  const flight = useRef(null)
+  const timers = useRef([])
+
+  const go = (p) => {
+    phaseRef.current = p
+    setPhase(p)
+  }
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms))
+
+  const index = throws.length
+  const speed = 1 + Math.min(index, 4) * 0.08
+
+  // Eén animatielus: vizier, zwevende hartjes en de vliegende bijl
+  const speedRef = useRef(speed)
+  useEffect(() => {
+    speedRef.current = speed
+  }, [speed])
+  useEffect(() => {
+    let raf = 0
+    const tick = (now) => {
+      const T = now / 1000
+      if (reticleRef.current) {
+        const r = axeReticle(T, speedRef.current)
+        reticleRef.current.setAttribute('transform', `translate(${r.x.toFixed(1)} ${r.y.toFixed(1)})`)
+      }
+      AXE_HEARTS.forEach((h, i) => {
+        const el = heartRefs.current[i]
+        if (!el) return
+        const p = axeHeartPos(h, i, T)
+        el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`)
+      })
+      const f = flight.current
+      if (f && flyRef.current) {
+        const p = Math.min(1, (now - f.start) / 520)
+        if (p < 1 || !f.miss) {
+          const e = 1 - (1 - p) ** 2
+          const x = AXE_HAND.x + (f.x - AXE_HAND.x) * e
+          const y = AXE_HAND.y + (f.y - AXE_HAND.y) * e - 70 * Math.sin(Math.PI * p)
+          const rot = AXE_HAND.rot + (f.rot + 720 - AXE_HAND.rot) * e
+          const sc = AXE_HAND.scale + (0.55 - AXE_HAND.scale) * e
+          flyRef.current.setAttribute('transform', axeTransform(x, y, rot, sc))
+        }
+        if (p === 1 && !f.miss) {
+          flight.current = null
+          f.land()
+        } else if (p === 1 && f.miss) {
+          // Ketst af op de muur en valt in het zaagsel
+          if (!f.fell) {
+            f.fell = now
+            playSound('clank')
+          }
+          const q = Math.min(1, (now - f.fell) / 420)
+          const y = f.y + (398 - f.y) * q * q
+          flyRef.current.setAttribute('transform', axeTransform(f.x + q * 14, y, f.rot + q * 150, 0.55))
+          if (q === 1) {
+            flight.current = null
+            f.land()
+          }
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    const pending = timers.current
+    return () => {
+      cancelAnimationFrame(raf)
+      pending.forEach(clearTimeout)
+    }
+  }, [])
+
+  const effect = (items) => {
+    const id = Math.random()
+    setFx((list) => [...list, ...items.map((it, k) => ({ ...it, id: id + k }))])
+    later(() => setFx((list) => list.filter((it) => it.id < id || it.id > id + items.length)), 1300)
+  }
+
+  const throwAxe = () => {
+    if (phaseRef.current !== 'aim') return
+    const T = performance.now() / 1000
+    const i = throws.length
+    const kind = AXE_ROUNDS[i]
+    const aim = axeReticle(T, speed)
+    const x = aim.x + (Math.random() - 0.5) * 8
+    const y = aim.y + (Math.random() - 0.5) * 8
+    const { x: bx, y: by, w, h } = AXE_BOARD
+    const onBoard = x > bx + 3 && x < bx + w - 3 && y > by + 3 && y < by + h - 3
+    let score = 0
+    let label = onBoard ? 'Hout!' : 'Mis!'
+    let heart = -1
+    if (onBoard && kind === 'rings') {
+      const d = Math.hypot(x - AXE_CX, y - AXE_CY)
+      const ring = AXE_RINGS.find(([r]) => d <= r)
+      if (ring) {
+        score = ring[1]
+        label = score === 5 ? 'ROOS! +5' : `+${score}`
+      }
+    } else if (onBoard) {
+      heart = AXE_HEARTS.findIndex((hh, k) => {
+        if (popped.includes(k)) return false
+        const p = axeHeartPos(hh, k, T)
+        return Math.hypot(x - p.x, y - p.y) < hh.s * 0.55
+      })
+      if (heart >= 0) {
+        score = AXE_HEARTS[heart].points
+        label = AXE_HEARTS[heart].gold ? 'GOUDEN HART! +5' : `💘 +${score}`
+      }
+    }
+    const rot = -28 + Math.random() * 26
+    playSound('whoosh')
+    go('fly')
+    flight.current = {
+      start: performance.now(),
+      x,
+      y,
+      rot,
+      miss: !onBoard,
+      land: () => {
+        setThrows((list) => [...list, { x, y, rot, score, label, stuck: onBoard }])
+        if (onBoard) {
+          playSound('chop')
+          setHit((n) => n + 1)
+        }
+        if (score === 5) playSound(heart >= 0 ? 'pop' : 'bullseye')
+        else if (heart >= 0) playSound('pop')
+        if (heart >= 0) setPopped((list) => [...list, heart])
+        const color = score === 5 ? '#ffb02e' : score > 0 ? '#c6f432' : '#ffffff'
+        effect([
+          { type: 'text', x, y: onBoard ? y : 380, text: label, color },
+          ...(onBoard ? [{ type: 'chips', x, y }] : []),
+          ...(heart >= 0 ? [{ type: 'burst', x, y, color: AXE_HEARTS[heart].color }] : []),
+        ])
+        const next = i + 1
+        if (next === 5) {
+          later(() => {
+            playSound('win')
+            go('done')
+          }, 1300)
+        }
+        else if (next === 3) {
+          later(() => {
+            setRound('hearts')
+            go('switch')
+          }, 1100)
+          later(() => go('aim'), 3000)
+        } else later(() => go('aim'), 650)
+      },
+    }
+  }
+
+  const restart = () => {
+    timers.current.forEach(clearTimeout)
+    timers.current.length = 0
+    flight.current = null
+    setThrows([])
+    setPopped([])
+    setFx([])
+    setRound('rings')
+    go('aim')
+  }
+
+  const total = throws.reduce((sum, t) => sum + t.score, 0)
+  const title =
+    total >= 20
+      ? 'Bijlenkoningin 👑'
+      : total >= 13
+        ? 'Echte houthakker 🪓'
+        : total >= 7
+          ? 'Niet slecht, lumberjack 🌲'
+          : 'De bomen ademen opgelucht 😅'
+
+  if (phase === 'photos') {
+    return (
+      <div className="axe-photos">
+        <Confetti />
+        <div className="axe-polaroids">
+          {images.map((im, k) => (
+            <figure key={k} className="axe-polaroid">
+              <img src={im.image} alt={im.alt ?? ''} />
+            </figure>
+          ))}
+        </div>
+        {caption && <p className="axe-caption">{caption}</p>}
+      </div>
+    )
+  }
+
+  // Bijlen die nu in de schijf steken (bij de hartjesronde zijn die van de roos eruit getrokken)
+  const visible = throws
+    .map((t, k) => ({ ...t, k }))
+    .filter((t) => t.stuck && (round === 'hearts' ? t.k >= 3 : t.k < 3))
+  const status =
+    phase === 'done'
+      ? null
+      : phase === 'switch' || (round === 'rings' && index >= 3)
+        ? 'Ronde 2: hartjes!'
+        : `Bijl ${Math.min(index + 1, 5)} van 5 · ${round === 'rings' ? 'mik op de roos' : 'mik op een hartje'}`
+
+  return (
+    <div className="axe-door">
+      {intro && <p className="axe-intro">{intro}</p>}
+      <div className="axe-stage">
+        <svg
+          viewBox="0 0 360 460"
+          className={phase === 'aim' ? 'is-aiming' : ''}
+          onPointerDown={(e) => {
+            e.preventDefault()
+            throwAxe()
+          }}
+          role="img"
+          aria-label="Bijlwerpzaal met een houten schijf"
+        >
+          <defs>
+            <linearGradient id="axeSteel" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#e9edf2" />
+              <stop offset="0.5" stopColor="#a9b2bd" />
+              <stop offset="1" stopColor="#6b7480" />
+            </linearGradient>
+            <linearGradient id="axeWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#d9b27b" />
+              <stop offset="1" stopColor="#c99c63" />
+            </linearGradient>
+            <radialGradient id="axeVignette" cx="0.5" cy="0.45" r="0.75">
+              <stop offset="0.55" stopColor="#000" stopOpacity="0" />
+              <stop offset="1" stopColor="#000" stopOpacity="0.5" />
+            </radialGradient>
+            <radialGradient id="axeBull" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#ffd08a" />
+              <stop offset="0.6" stopColor="#ff8a2a" />
+              <stop offset="1" stopColor="#ff6a00" stopOpacity="0.6" />
+            </radialGradient>
+            <filter id="axeGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2.2" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          {/* Zaal: plafond, houten wanden en een vloer met zaagsel */}
+          <rect width="360" height="460" fill="#2a1a10" />
+          <rect x="40" y="30" width="280" height="350" fill="url(#axeWall)" />
+          {Array.from({ length: 14 }, (_, k) => (
+            <line key={k} x1="40" x2="320" y1={52 + k * 24} y2={52 + k * 24} stroke="#b0844f" strokeWidth="1.4" />
+          ))}
+          <polygon points="0,0 40,30 40,380 0,460" fill="#b88a52" />
+          <polygon points="360,0 320,30 320,380 360,460" fill="#a97c47" />
+          {Array.from({ length: 12 }, (_, k) => (
+            <g key={k} stroke="#8f6534" strokeWidth="1.2">
+              <line x1="0" y1={34 + k * 36} x2="40" y2={58 + k * 27} />
+              <line x1="360" y1={34 + k * 36} x2="320" y2={58 + k * 27} />
+            </g>
+          ))}
+          <polygon points="0,0 360,0 320,30 40,30" fill="#3a2a1c" />
+          <polygon points="40,380 320,380 360,460 0,460" fill="#c9a46a" />
+          {Array.from({ length: 70 }, (_, k) => (
+            <rect
+              key={k}
+              x={20 + axeRand(k + 300) * 320}
+              y={384 + axeRand(k + 400) * 74}
+              width={3 + axeRand(k + 500) * 6}
+              height="1.4"
+              transform={`rotate(${axeRand(k + 600) * 180} ${20 + axeRand(k + 300) * 320} ${384 + axeRand(k + 400) * 74})`}
+              fill={axeRand(k + 700) > 0.5 ? '#e4c48c' : '#a98450'}
+            />
+          ))}
+
+          {/* Beamer aan het plafond en zijn lichtbundel */}
+          <polygon points="172,20 188,20 280,330 80,330" fill="#fff" opacity="0.06" />
+          <rect x="160" y="8" width="40" height="15" rx="3" fill="#f3f3f0" />
+          <rect x="178" y="0" width="4" height="9" fill="#ddd" />
+          <circle cx="172" cy="17" r="3.5" fill="#3a4250" />
+
+          {/* De schijf: verticale planken, krassen van eerdere bijlen */}
+          <g key={hit} className={hit ? 'axe-board is-hit' : 'axe-board'}>
+            <rect x={AXE_BOARD.x + 4} y={AXE_BOARD.y + 6} width={AXE_BOARD.w} height={AXE_BOARD.h} fill="#000" opacity="0.25" />
+            {Array.from({ length: 5 }, (_, k) => (
+              <rect
+                key={k}
+                x={AXE_BOARD.x + k * 34}
+                y={AXE_BOARD.y}
+                width="33"
+                height={AXE_BOARD.h}
+                fill={['#8a5a33', '#7d5130', '#93623a', '#80532f', '#8c5c35'][k]}
+              />
+            ))}
+            {AXE_SCRATCHES.map((l, k) => (
+              <line key={k} {...l} stroke="#5a3519" strokeWidth="1.2" opacity="0.55" />
+            ))}
+
+            {/* Geprojecteerde doelen */}
+            <g filter="url(#axeGlow)" pointerEvents="none">
+              {round === 'rings' && phase !== 'switch' && (
+                <g className="axe-target">
+                  {AXE_RINGS.slice(1).map(([r]) => (
+                    <circle key={r} cx={AXE_CX} cy={AXE_CY} r={r} fill="none" stroke="#c6f432" strokeWidth="2.4" />
+                  ))}
+                  <circle cx={AXE_CX} cy={AXE_CY} r={AXE_RINGS[0][0]} fill="url(#axeBull)" />
+                </g>
+              )}
+              {round === 'hearts' &&
+                phase !== 'switch' &&
+                AXE_HEARTS.map((h, k) =>
+                  popped.includes(k) ? null : (
+                    <g key={k} ref={(el) => (heartRefs.current[k] = el)} className={h.gold ? 'axe-heart is-gold' : 'axe-heart'}>
+                      <path d={heartPath(h.s)} fill={h.color} fillOpacity={h.gold ? 0.85 : 0.25} stroke={h.color} strokeWidth="2.2" />
+                    </g>
+                  ),
+                )}
+            </g>
+
+            {visible.map((t) => (
+              <g key={t.k} transform={axeTransform(t.x, t.y, t.rot, 0.55)}>
+                <AxeArt />
+              </g>
+            ))}
+          </g>
+
+          {/* Geprojecteerd scorebord */}
+          <g filter="url(#axeGlow)" pointerEvents="none">
+            <rect x="70" y="64" width="220" height="26" rx="4" fill="#0e1830" opacity="0.75" />
+            <text x="80" y="81" className="axe-board-text" fill="#7cc4ff">
+              {round === 'rings' ? 'ROOS' : 'HARTJES'}
+            </text>
+            {AXE_ROUNDS.map((_, k) => (
+              <text key={k} x={152 + k * 20} y="81" textAnchor="middle" className="axe-board-text" fill={k < throws.length ? '#fff' : '#4d6a99'}>
+                {k < throws.length ? throws[k].score : '·'}
+              </text>
+            ))}
+            <rect x="252" y="68" width="32" height="18" rx="3" fill="#ff7b2a" />
+            <text x="268" y="81" textAnchor="middle" className="axe-board-text" fill="#fff">
+              {total}
+            </text>
+          </g>
+
+          {/* Vizier */}
+          {phase === 'aim' && (
+            <g ref={reticleRef} className="axe-reticle" filter="url(#axeGlow)" pointerEvents="none">
+              <circle r="10" fill="none" stroke="#fff" strokeWidth="2" />
+              <path d="M-16 0 H-5 M5 0 H16 M0 -16 V-5 M0 5 V16" stroke="#fff" strokeWidth="2" />
+              <circle r="1.6" fill="#ff4d4d" />
+            </g>
+          )}
+
+          {/* Effecten: houtsplinters, hartjesexplosie en punten */}
+          {fx.map((f) =>
+            f.type === 'chips' ? (
+              <g key={f.id} transform={`translate(${f.x} ${f.y})`} pointerEvents="none">
+                {Array.from({ length: 8 }, (_, k) => (
+                  <rect
+                    key={k}
+                    className="axe-chip"
+                    x="-2"
+                    y="-1"
+                    width="4"
+                    height="2"
+                    fill={k % 2 ? '#d9a86a' : '#8a5a33'}
+                    style={{ '--dx': `${Math.cos(k * 0.8 + 0.3) * (16 + k * 3)}px`, '--dy': `${Math.sin(k * 0.8 + 0.3) * (12 + k * 2) - 10}px` }}
+                  />
+                ))}
+              </g>
+            ) : f.type === 'burst' ? (
+              <g key={f.id} transform={`translate(${f.x} ${f.y})`} pointerEvents="none" filter="url(#axeGlow)">
+                {Array.from({ length: 8 }, (_, k) => (
+                  <path
+                    key={k}
+                    className="axe-chip"
+                    d={heartPath(8)}
+                    fill={f.color}
+                    style={{ '--dx': `${Math.cos((k / 8) * Math.PI * 2) * 34}px`, '--dy': `${Math.sin((k / 8) * Math.PI * 2) * 34}px` }}
+                  />
+                ))}
+              </g>
+            ) : (
+              <text
+                key={f.id}
+                x={Math.max(70, Math.min(290, f.x))}
+                y={f.y - 18}
+                textAnchor="middle"
+                className="axe-score-pop"
+                fill={f.color}
+                filter="url(#axeGlow)"
+                pointerEvents="none"
+              >
+                {f.text}
+              </text>
+            ),
+          )}
+
+          {/* De bijl in je hand en de vliegende bijl */}
+          {phase === 'aim' && (
+            <g transform={axeTransform(AXE_HAND.x, AXE_HAND.y, AXE_HAND.rot, AXE_HAND.scale)} pointerEvents="none">
+              <g className="axe-hand">
+                <AxeArt />
+              </g>
+            </g>
+          )}
+          <g ref={flyRef} style={{ display: phase === 'fly' ? '' : 'none' }} pointerEvents="none">
+            <AxeArt />
+          </g>
+
+          <rect width="360" height="460" fill="url(#axeVignette)" pointerEvents="none" />
+
+          {phase === 'switch' && (
+            <g className="axe-banner" pointerEvents="none">
+              <rect x="40" y="180" width="280" height="64" rx="12" fill="#0e1830" opacity="0.85" />
+              <text x="180" y="208" textAnchor="middle" fill="#ff8ac2" className="axe-banner-title" filter="url(#axeGlow)">
+                RONDE 2: HARTJES
+              </text>
+              <text x="180" y="230" textAnchor="middle" fill="#fff" className="axe-banner-sub">
+                Raak een hartje, het gouden is 5 punten waard
+              </text>
+            </g>
+          )}
+        </svg>
+        {phase === 'done' && (
+          <div className="axe-result" role="status">
+            <span className="axe-result-score">{total}</span>
+            <span className="axe-result-max">van de 25 punten</span>
+            <strong>{title}</strong>
+          </div>
+        )}
+      </div>
+
+      {phase === 'done' ? (
+        <div className="axe-actions">
+          <button className="axe-button" onClick={() => go('photos')}>
+            Bekijk de foto’s 📸
+          </button>
+          <button className="axe-button is-ghost" onClick={restart}>
+            Nog een keer 🔁
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="axe-status" role="status">
+            {status}
+          </p>
+          <button className="axe-button" onClick={throwAxe} disabled={phase !== 'aim'}>
+            Gooi! 🪓
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 const RENDERERS = {
   text: TextDoor,
   photo: PhotoDoor,
@@ -2760,6 +3616,8 @@ const RENDERERS = {
   hangman: HangmanDoor,
   lovetest: LoveTestDoor,
   claw: ClawDoor,
+  snowglobe: SnowGlobeDoor,
+  axe: AxeDoor,
 }
 
 function DoorContent({ content, shoeOpened, onShoeOpened }) {

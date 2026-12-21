@@ -76,7 +76,7 @@ const WALL_LIGHTS = WALL_GARLAND.flatMap((seg, s) =>
 const PRESENTS = [
   // achteraan
   { x: 1112, y: 600, w: 84, h: 58, box: '#b03a2e', ribbon: '#f4d03f', tilt: -4, open: true },
-  { x: 1262, y: 597, w: 72, h: 66, box: '#8e44ad', ribbon: '#f4d03f', tilt: 0 },
+  { x: 1262, y: 597, w: 72, h: 66, box: '#8e44ad', ribbon: '#f4d03f', tilt: 0, open: true },
   { x: 1392, y: 601, w: 86, h: 56, box: '#2874a6', ribbon: '#e74c3c', tilt: 4, open: true, lid: 'right', twix: true },
   // vooraan
   { x: 1196, y: 636, w: 56, h: 40, box: '#1e8449', ribbon: '#fdfefe', tilt: 3, open: true },

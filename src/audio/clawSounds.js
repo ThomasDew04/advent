@@ -1,4 +1,4 @@
-// Geluidjes van de grijpmachine (bal 21), live gemaakt met de Web Audio API.
+// Geluidjes van de grijpmachine (bal 21) en het bijlwerpen (bal 23), live gemaakt met de Web Audio API.
 // Ze volgen de geluidsknop van de site: staat die uit, dan zwijgt de machine ook.
 
 import { getContext } from './music.js'
@@ -91,6 +91,26 @@ const SOUNDS = {
     tune(c, [262, 262, 262, 349, 0, 262, 349, 440, 523, 0, 523], 0.13, { type: 'triangle', vol: 0.8 })
   },
   open: (c) => tune(c, [523, 659, 784, 1047, 1319, 1568], 0.07, { type: 'triangle', vol: 0.9 }),
+  // Bijlwerpen (bal 23)
+  whoosh: (c) => {
+    noise(c, { length: 0.32, freq: 700, type: 'bandpass', vol: 1.4 })
+    noise(c, { at: 0.16, length: 0.3, freq: 1100, type: 'bandpass', vol: 1.1 })
+  },
+  chop: (c) => {
+    noise(c, { length: 0.05, freq: 3500, type: 'highpass', vol: 1.4 })
+    noise(c, { length: 0.22, freq: 380, vol: 2.4 })
+    tone(c, { from: 170, to: 60, length: 0.2, type: 'sine', vol: 1.8 })
+  },
+  clank: (c) => {
+    tone(c, { from: 1900, to: 1750, length: 0.5, type: 'triangle', vol: 0.7 })
+    tone(c, { from: 2730, to: 2650, length: 0.35, type: 'sine', vol: 0.5 })
+    noise(c, { length: 0.06, freq: 4000, type: 'highpass' })
+  },
+  bullseye: (c) => tune(c, [1047, 1319, 1568, 2093], 0.06, { type: 'triangle', vol: 0.8 }),
+  pop: (c) => {
+    tone(c, { from: 380, to: 1400, length: 0.12, type: 'sine', vol: 1.2 })
+    tune(c, [0, 1319, 1760], 0.07, { type: 'triangle', vol: 0.6 })
+  },
 }
 
 export function playSound(name) {
